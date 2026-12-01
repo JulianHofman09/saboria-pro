@@ -210,3 +210,76 @@ function importar(ev){ const f=ev.target.files[0]; if(!f)return; const rd=new Fi
 
 // ---------- init ----------
 syncAgentChips(); inicioChat(); updateFavCount();
+
+/* === CONEXIÓN CON CLAUDE (/api/chat) === */
+const _enviarChatLocal = typeof enviarChat === "function" ? enviarChat : null;
+
+window.enviarChat = async function () {
+  const inp = document.getElementById("input");
+  const txt = inp ? inp.value.trim() : "";
+  if (!txt) return;
+
+  const low = txt.toLowerCase();
+  if (low.includes("reiniciar") || low.includes("empezar")) {
+    inp.value = "";
+    if (typeof reiniciarChat === "function") reiniciarChat();
+    return;
+  }
+
+  addUser(txt);
+  inp.value = "";
+
+  // Sincronizar filtros locales
+  if (typeof agent !== "undefined") {
+    agent.parse(txt);
+    if (typeof syncAgentChips === "function") syncAgentChips();
+  }
+
+  // Mensaje temporal de carga
+  const box = document.getElementById("messages");
+  const loading = document.createElement("div");
+  loading.className = "msg bot";
+  loading.innerHTML = "⏳ <i>Pensando recomendación con IA...</i>";
+  box.appendChild(loading);
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mensaje: txt,
+        restaurantes: typeof DB !== "undefined" ? DB.getAll() : []
+      })
+    });
+    const data = await resp.json();
+    loading.remove();
+
+    if (!data.ok) throw new Error(data.error || "Error en /api/chat");
+
+    let reply = data.reply || "";
+    let ids = [];
+    const match = reply.match(/IDS_RECOMENDADOS:\s*([a-zA-Z0-9, _-]+)/i);
+    if (match) {
+      ids = match[1].split(",").map(s => s.trim()).filter(Boolean);
+      reply = reply.replace(match[0], "").trim();
+    }
+
+    addMsg(esc(reply).replace(/\n/g, "<br>"), "bot", ["Más barato", "Otra tanda", "Reiniciar"]);
+
+    // Mostrar las 3 tarjetas recomendadas a la derecha
+    const elegidos = ids.map(id => DB.getById(id)).filter(Boolean);
+    if (elegidos.length && typeof cardHTML === "function") {
+      const resBox = document.getElementById("results");
+      resBox.innerHTML = elegidos.map((r, i) => cardHTML(r, i, agent?.estado?.keywords || [])).join("");
+      const rc = document.getElementById("resCount");
+      if (rc) rc.textContent = `${elegidos.length} recomendados por IA`;
+    } else if (typeof verTop === "function") {
+      verTop(false);
+    }
+  } catch (err) {
+    loading.remove();
+    console.warn("Fallback local:", err.message);
+    if (typeof verTop === "function") verTop(true);
+  }
+};
