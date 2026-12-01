@@ -1,159 +1,1209 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SaborIA Pro — Agente de restaurantes</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff5a3c">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SaborIA Pro — Agente Gastronómico de CABA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff5a3c">
 <link rel="icon" href="icon.svg">
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #13151d;
+    --surface2: #1b1e29;
+    --border: rgba(255, 255, 255, 0.09);
+    --acc: #ff5a3c;
+    --acc2: #ffb627;
+    --txt: #f5f3ef;
+    --mut: #9ca3af;
+    --ok: #10b981;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1000px 480px at 8% -5%, rgba(255, 90, 60, 0.16), transparent),
+      radial-gradient(900px 480px at 95% 0%, rgba(255, 182, 39, 0.12), transparent),
+      var(--bg);
+    color: var(--txt);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 14px 20px 40px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; }
+  .logo-badge {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--acc), var(--acc2));
+    display: grid; place-items: center; font-size: 20px;
+  }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav button {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--txt); border-radius: 999px; padding: 8px 15px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  nav button:hover { background: rgba(255,255,255,0.1); }
+  nav button.active { background: var(--txt); color: #0b0c10; border-color: var(--txt); }
+
+  .user-box { display: flex; align-items: center; gap: 8px; }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 999px; font-size: 13px;
+  }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--acc), var(--acc2));
+    display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
+  }
+
+  /* VISTAS */
+  .view { display: none; margin-top: 16px; }
+  .view.active { display: block; }
+
+  /* LAYOUT PRINCIPAL: CHAT GIGANTE PROTAGONISTA */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  /* CHAT PRINCIPAL */
+  .chat-box {
+    display: flex; flex-direction: column;
+    height: calc(100vh - 110px); min-height: 640px; max-height: 860px;
+    padding: 0; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .chat-head {
+    padding: 15px 20px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.025);
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--ok); box-shadow: 0 0 8px var(--ok); display: inline-block; margin-right: 7px;
+  }
+  #messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .msg {
+    max-width: 85%; padding: 13px 16px; border-radius: 16px;
+    font-size: 15px; line-height: 1.58; animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .bot {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-bottom-left-radius: 4px; align-self: flex-start;
+  }
+  .user {
+    background: linear-gradient(135deg, var(--acc), #ff7854);
+    color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; font-weight: 500;
+  }
+  .quick { display: flex; flex-wrap: wrap; gap: 7px; }
+  .quick button {
+    background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+    color: var(--txt); border-radius: 999px; padding: 7px 13px;
+    font-size: 13px; cursor: pointer; transition: .15s;
+  }
+  .quick button:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+  .chat-in {
+    display: flex; gap: 10px; padding: 15px 18px;
+    border-top: 1px solid var(--border); background: #0e1016;
+  }
+  .chat-in input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; color: var(--txt);
+    font-size: 15px; outline: none;
+  }
+  .chat-in input:focus { border-color: var(--acc); }
+  .chat-in button {
+    background: linear-gradient(135deg, var(--acc), var(--acc2));
+    border: 0; color: #fff; font-weight: 700; border-radius: 12px;
+    padding: 0 22px; cursor: pointer; font-size: 15px;
+  }
+
+  /* COLUMNA DERECHA: FILTROS + RESULTADOS */
+  .side-col {
+    display: flex; flex-direction: column; gap: 14px;
+    max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px;
+  }
+  @media (max-width: 1024px) { .side-col { max-height: none; } }
+
+  .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  select, input, textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px; color: var(--txt);
+    font-size: 13.5px; outline: none; width: 100%;
+  }
+  select:focus, input:focus { border-color: var(--acc); }
+
+  /* TARJETA DE RESULTADO CON FOTO REAL */
+  .res-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    display: flex; flex-direction: column; transition: .15s;
+  }
+  .res-card:hover { border-color: rgba(255, 182, 39, 0.4); }
+  .res-img-wrap { position: relative; height: 185px; width: 100%; background: #1d202b; }
+  .res-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .medal-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(11, 12, 16, 0.85); backdrop-filter: blur(6px);
+    padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: 12.5px;
+    border: 1px solid var(--border);
+  }
+  .fav-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(11, 12, 16, 0.85); border: 1px solid var(--border);
+    border-radius: 50%; width: 35px; height: 35px; display: grid; place-items: center;
+    cursor: pointer; font-size: 15px;
+  }
+  .res-body { padding: 14px 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; font-size: 12px; color: var(--mut); }
+  .tag { background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px; }
+  .stars { color: var(--acc2); font-weight: 700; }
+  .why {
+    background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; margin: 8px 0;
+  }
+  .rev {
+    font-size: 12.8px; color: #d1d5db; background: rgba(0,0,0,0.28);
+    border-left: 3px solid var(--acc); padding: 6px 10px; border-radius: 0 8px 8px 0;
+    margin: 6px 0; font-style: italic;
+  }
+  mark { background: rgba(255, 182, 39, 0.35); color: #fff; padding: 0 3px; border-radius: 3px; }
+
+  /* BOTONES */
+  .btn {
+    border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); color: var(--txt);
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn.primary { background: var(--txt); color: #0b0c10; border-color: var(--txt); }
+  .btn.acc { background: linear-gradient(135deg, var(--acc), var(--acc2)); border: 0; color: #fff; }
+  .btns { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* EXPLORAR / GRID */
+  .gridCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .mut { color: var(--mut); font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .empty { border: 1.5px dashed rgba(255,255,255,0.18); border-radius: var(--radius); padding: 26px; text-align: center; color: var(--mut); }
+
+  /* MODALES */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; place-items: center; padding: 16px; z-index: 100;
+  }
+  .modal-bg.open { display: grid; }
+  .modal-box {
+    max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 22px;
+  }
+  .modal-sm { max-width: 420px; }
+  .tabs-auth { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs-auth button {
+    flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: var(--mut); cursor: pointer; font-weight: 700;
+  }
+  .tabs-auth button.active { background: var(--surface2); color: var(--txt); border-color: var(--acc); }
+
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #181a22; border: 1px solid var(--border); padding: 10px 18px;
+    border-radius: 999px; display: none; z-index: 200; font-size: 13.5px;
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
-<header>
-  <div class="logo"><div class="logo-badge">🍷</div> SaborIA <span style="font-size:12px;background:#ffffff14;border:1px solid rgba(255,255,255,.1);padding:4px 10px;border-radius:999px;font-weight:600">PRO · v2</span></div>
-  <nav>
-    <button data-view="chat" class="active">💬 Agente</button>
-    <button data-view="explorar">🔎 Explorar</button>
-    <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
-    <button data-view="hist">📊 Historial</button>
-    <button data-view="cerca">📍 Cerca</button>
-    <button data-view="ruleta">🎰 Ruleta</button>
-    <button data-view="admin">⚙️ Admin / DB</button>
-  </nav>
-  <div class="row" id="userBox" style="margin-top:8px"></div>
-</header>
-
-<div class="hero">
-<h1>Decidí <span>a qué restaurante ir</span> en 30 segundos.</h1>
-<p>Charlá con el agente: filtra por <b>barrio, cocina, precio, rating, ambiente y extras</b>, lee reseñas por <b>palabras clave</b> y te devuelve <b>3 ganadores explicados</b>. Guardá favoritos, dejá reseñas, administrá la base y exportala.</p>
-</div>
-
-<!-- AGENTE -->
-<section id="view-chat" class="view active">
-<div class="grid2">
-  <div class="card chat">
-    <div class="chat-head"><div class="dot"></div><div><b>SaborIA · Agente</b><div class="mut" id="agentStatus">Pregunta paso a paso · entiende texto libre</div></div></div>
-    <div id="messages"></div>
-    <div class="chat-in">
-      <input id="input" placeholder="Ej: sushi fresco en Palermo hasta 10000, terraza…" onkeydown="if(event.key==='Enter')enviarChat()">
-      <button onclick="enviarChat()">➤</button>
+  <header>
+    <div class="logo">
+      <div class="logo-badge">🍷</div>
+      <div>SaborIA <span style="font-size:11px;background:rgba(255,255,255,0.08);padding:3px 9px;border-radius:999px;font-weight:600">CABA · 48 Barrios</span></div>
     </div>
-  </div>
-  <div>
-    <div class="card" style="margin-bottom:12px">
-      <h3>🎛️ Filtros del agente</h3><div class="mut">Tocá chips o escribí en el chat. Todo sincronizado.</div>
-      <div class="f-group"><strong>Barrio</strong><div class="chips" id="cBarrio"></div></div>
-      <div class="f-group"><strong>Cocina</strong><div class="chips" id="cTipo"></div></div>
-      <div class="f-group"><strong>Precio</strong><div class="chips" id="cPrecio"></div></div>
-      <div class="f-group"><strong>Ambiente</strong><div class="chips" id="cAmb"></div></div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn acc" onclick="verTop(true)">✨ Ver mis 3 recomendados</button>
-        <button class="btn" onclick="reiniciarChat()">↺ Reiniciar</button>
-        <span class="mut" id="resCount"></span>
+
+    <nav>
+      <button data-view="chat" class="active">💬 Agente IA</button>
+      <button data-view="explorar">🔎 Explorar (<span id="totalLocalesBadge">65</span>)</button>
+      <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
+      <button data-view="admin">⚙️ Agregar Local</button>
+    </nav>
+
+    <div class="user-box" id="userArea"></div>
+  </header>
+
+  <!-- VISTA 1: AGENTE IA PROTAGONISTA -->
+  <section id="view-chat" class="view active">
+    <div class="main-grid">
+      <!-- CHAT GIGANTE PRINCIPAL -->
+      <div class="card chat-box">
+        <div class="chat-head">
+          <div>
+            <strong><span class="status-dot"></span>SaborIA · Asistente Gastronómico con IA</strong>
+            <div class="mut">Pedime por barrio de CABA, tipo de comida, presupuesto o palabra clave de reseñas</div>
+          </div>
+          <button class="btn" onclick="reiniciarChat()">↺ Nueva charla</button>
+        </div>
+        <div id="messages"></div>
+        <div class="chat-in">
+          <input id="chatInput" placeholder="Ej: Parrilla jugosa en Palermo, pizza barata en Boedo, sushi fresco en Belgrano..." onkeydown="if(event.key==='Enter')enviarChat()">
+          <button onclick="enviarChat()">Enviar ➤</button>
+        </div>
       </div>
-      <div class="mut" id="perfilTxt" style="margin-top:8px"></div>
+
+      <!-- PANEL DERECHO: FILTROS + TOP 3 CON FOTOS -->
+      <div class="side-col">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <strong>🎛️ Filtros sincronizados</strong>
+            <span class="mut" id="resCount">65 locales disponibles</span>
+          </div>
+          <div class="filter-bar">
+            <select id="selBarrio" onchange="aplicarSelects()"><option value="">📍 Todos los barrios (48)</option></select>
+            <select id="selTipo" onchange="aplicarSelects()"><option value="">🍽️ Todas las cocinas</option></select>
+            <select id="selPrecio" onchange="aplicarSelects()">
+              <option value="">💰 Cualquier precio</option>
+              <option value="$">$ Económico (~$6.500)</option>
+              <option value="$$">$$ Medio (~$11.500)</option>
+              <option value="$$$">$$$ Premium ($17.000+)</option>
+            </select>
+            <select id="selExtra" onchange="aplicarSelects()">
+              <option value="">✨ Cualquier extra</option>
+              <option value="terraza">Terraza / Patio</option>
+              <option value="vino">Buena cava / Vino</option>
+              <option value="veggie">Opciones Veggie</option>
+              <option value="pet friendly">Pet Friendly</option>
+              <option value="delivery">Delivery</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="results">
+          <div class="empty">
+            💬 <b>Escribile al agente a la izquierda</b><br><br>
+            Te analiza las reseñas y te devuelve las <b>3 mejores opciones</b> con fotos reales del lugar y explicación detallada.
+          </div>
+        </div>
+      </div>
     </div>
-    <div id="results"><div class="empty">👋 Empezá la charla. El agente te guía en 4 pasos y acá aparecen tus <b>3 ganadores</b> con explicación y reseñas.</div></div>
+  </section>
+
+  <!-- VISTA 2: EXPLORAR TODOS LOS LOCALES -->
+  <section id="view-explorar" class="view">
+    <div class="card" style="margin-bottom:14px">
+      <div class="row">
+        <input id="qExp" placeholder="🔎 Buscar por nombre, barrio, plato o reseña..." style="flex:2;min-width:220px" oninput="renderExplorar()">
+        <select id="expBarrio" style="flex:1;min-width:170px" onchange="renderExplorar()"><option value="">Todos los 48 barrios</option></select>
+        <select id="expTipo" style="flex:1;min-width:150px" onchange="renderExplorar()"><option value="">Todas las cocinas</option></select>
+        <select id="expSort" style="flex:1;min-width:150px" onchange="renderExplorar()">
+          <option value="rating">Mejor puntuación</option>
+          <option value="barato">Menor precio</option>
+          <option value="resenas">Más reseñas</option>
+        </select>
+      </div>
+      <div class="mut" id="expCount" style="margin-top:8px"></div>
+    </div>
+    <div class="gridCards" id="gridExplorar"></div>
+  </section>
+
+  <!-- VISTA 3: FAVORITOS -->
+  <section id="view-favs" class="view">
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin:0">❤️ Tus restaurantes guardados</h3>
+      <div class="mut" id="favSub">Iniciá sesión para guardar tus favoritos en tu cuenta.</div>
+    </div>
+    <div class="gridCards" id="gridFavs"></div>
+  </section>
+
+  <!-- VISTA 4: AGREGAR RESTAURANTE -->
+  <section id="view-admin" class="view">
+    <div class="card" style="max-width:640px;margin:0 auto">
+      <h3 style="margin:0 0 4px">➕ Cargar nuevo restaurante en CABA</h3>
+      <div class="mut" style="margin-bottom:12px">Se suma al instante a la base de datos y al chat de la IA.</div>
+      <div style="display:grid;gap:10px">
+        <input id="aNombre" placeholder="Nombre del restaurante *">
+        <div class="row">
+          <select id="aBarrio" style="flex:1"></select>
+          <input id="aTipos" placeholder="Cocina (ej: Parrilla, Sushi) *" style="flex:1">
+        </div>
+        <div class="row">
+          <select id="aPrecio" style="flex:1">
+            <option value="$">$ Económico</option>
+            <option value="$$" selected>$$ Medio</option>
+            <option value="$$$">$$$ Premium</option>
+          </select>
+          <input id="aProm" type="number" placeholder="Ticket promedio ($) ej: 10000" style="flex:1">
+        </div>
+        <input id="aDir" placeholder="Dirección exacta (ej: Av. Santa Fe 3200, CABA)">
+        <input id="aFoto" placeholder="URL de foto (opcional, si dejás vacío asigna una automáticamente)">
+        <input id="aDesc" placeholder="Descripción breve del lugar">
+        <textarea id="aRev" rows="3" placeholder="Escribí una reseña inicial (ej: Excelente ojo de bife jugoso y terraza divina)"></textarea>
+        <button class="btn acc" onclick="agregarRest()">Guardar restaurante</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL DETALLE CON FOTO GRANDE Y RESEÑAS -->
+<div id="modalDetalle" class="modal-bg" onclick="if(event.target.id==='modalDetalle')cerrarModales()">
+  <div class="modal-box" id="detalleBox"></div>
+</div>
+
+<!-- MODAL INICIAR SESIÓN / REGISTRARSE -->
+<div id="modalAuth" class="modal-bg" onclick="if(event.target.id==='modalAuth')cerrarModales()">
+  <div class="modal-box modal-sm">
+    <div class="tabs-auth">
+      <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Iniciar sesión</button>
+      <button id="tabReg" onclick="switchAuthTab('reg')">Registrarse</button>
+    </div>
+    <div id="formLogin" style="display:grid;gap:10px">
+      <input id="lEmail" type="email" placeholder="Correo electrónico">
+      <input id="lPass" type="password" placeholder="Contraseña">
+      <button class="btn acc" onclick="hacerLogin()">Entrar a mi cuenta</button>
+      <div class="mut" style="text-align:center">¿No tenés cuenta? Tocá <b>Registrarse</b> arriba.</div>
+    </div>
+    <div id="formReg" style="display:none;gap:10px">
+      <input id="rNombre" placeholder="Tu nombre completo">
+      <input id="rEmail" type="email" placeholder="Correo electrónico">
+      <input id="rPass" type="password" placeholder="Contraseña (mín. 4 caracteres)">
+      <button class="btn acc" onclick="hacerRegistro()">Crear cuenta gratis</button>
+    </div>
   </div>
 </div>
-</section>
 
-<!-- EXPLORAR -->
-<section id="view-explorar" class="view">
-<div class="card">
-  <div class="row">
-    <input id="q" placeholder="🔎 Buscar: nombre, plato, palabra clave…" style="flex:1;min-width:200px" oninput="renderTodos()">
-    <select id="sort" onchange="renderTodos()">
-      <option value="score">Orden: Relevancia</option>
-      <option value="rating">Orden: Mejor rating</option>
-      <option value="barato">Orden: Más barato</option>
-      <option value="resenas">Orden: Más reseñas</option>
-    </select>
-    <label>★ mín <select id="rmin" onchange="renderTodos()"><option value="0">Todas</option><option value="4">4.0+</option><option value="4.4">4.4+</option><option value="4.6">4.6+</option></select></label>
-  </div>
-  <div class="f-group"><strong>Barrios (multi)</strong><div class="chips" id="eBarrio"></div></div>
-  <div class="f-group"><strong>Cocinas (multi)</strong><div class="chips" id="eTipo"></div></div>
-  <div class="f-group"><strong>Precio</strong><div class="chips" id="ePrecio"></div></div>
-  <div class="f-group"><strong>Extras</strong><div class="chips" id="eExtra"></div></div>
-  <div class="mut" id="todosCount"></div>
-</div>
-<div style="height:12px"></div>
-<div class="gridCards" id="gridTodos"></div>
-</section>
-
-<!-- CERCA -->
-<section id="view-cerca" class="view">
-<div class="card"><h3>📍 Cerca de mí</h3><div class="mut">Usa tu GPS + distancia + ruta en Google Maps. En producción: Google Places API.</div>
-<div class="btns"><button class="btn acc" onclick="cercaDeMi()">📡 Buscar cerca mío</button></div></div>
-<div style="height:12px"></div><div class="gridCards" id="cercaBox"></div>
-</section>
-
-<!-- RULETA -->
-<section id="view-ruleta" class="view">
-<div class="card" style="text-align:center"><h3>🎰 Ruleta foodie</h3><div class="mut">¿No te decidís? Que el azar elija.</div>
-<div class="btns" style="justify-content:center"><button class="btn acc" onclick="ruleta()">🎲 Girar ruleta</button></div>
-<div id="ruletaBox" style="margin-top:12px"></div></div>
-<div class="card" style="margin-top:12px"><h3>☁️ Nube de palabras clave (de reseñas)</h3><div class="mut">Tocá una para buscar.</div><div class="chips" id="nube"></div></div>
-</section>
-
-<!-- FAVS -->
-<section id="view-favs" class="view">
-<div class="card"><h3>❤️ Tus favoritos</h3><div class="mut">Se guardan en tu navegador (localStorage). En el futuro: cuenta + nube.</div></div>
-<div style="height:12px"></div><div class="gridCards" id="gridFavs"></div>
-</section>
-
-<!-- HISTORIAL -->
-<section id="view-hist" class="view">
-<div class="kpi" id="kpis"></div>
-<div class="card"><h3>📊 Historial de consultas</h3><div class="mut">Cada recomendación del agente queda registrada.</div>
-<div class="btns"><button class="btn" onclick="limpiarHist()">Borrar historial</button></div>
-<div id="histList" style="margin-top:10px"></div></div>
-</section>
-
-<!-- ADMIN -->
-<section id="view-admin" class="view">
-<div class="grid2">
-<div class="card">
-<h3>➕ Agregar restaurante</h3><div class="mut">Se guarda en tu DB local y entra al agente al instante.</div>
-<div style="display:grid;gap:8px;margin-top:10px">
-<input id="aNombre" placeholder="Nombre *"><div class="row"><input id="aBarrio" placeholder="Barrio *"><input id="aTipos" placeholder="Tipos (coma: Sushi, Peruana) *"></div>
-<div class="row"><select id="aPrecio"><option value="$">$ económico</option><option value="$$" selected>$$ medio</option><option value="$$$">$$$ premium</option></select><input id="aProm" type="number" placeholder="Ticket prom. ej 9000"><input id="aRating" type="number" step="0.1" min="1" max="5" placeholder="Rating 4.5"></div>
-<input id="aDir" placeholder="Dirección"><input id="aDesc" placeholder="Descripción corta">
-<input id="aAmb" placeholder="Ambientes (coma: romántico, familiar)"><input id="aExt" placeholder="Extras (coma: terraza, veggie, delivery)">
-<input id="aKw" placeholder="Palabras clave (coma: crujiente, fresco)">
-<textarea id="aRev" placeholder="Reseñas (una por línea)"></textarea>
-<button class="btn acc" onclick="agregarRest()">Guardar en la base</button>
-</div></div>
-<div class="card">
-<h3>🗄️ Base de datos</h3><div class="mut" id="dbInfo"></div>
-<div class="card" id="apiBox" style="margin-bottom:12px"></div>
-<div class="btns"><button class="btn" onclick="exportar()">📥 Exportar JSON</button><button class="btn" onclick="document.getElementById('fileImp').click()">📤 Importar</button><input type="file" id="fileImp" hidden accept=".json" onchange="importar(event)"><button class="btn" onclick="resetDB()">🗑️ Borrar agregados</button></div>
-<div style="max-height:420px;overflow:auto;margin-top:10px"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>★</th><th></th></tr></thead><tbody id="admTable"></tbody></table></div>
-<h3 style="margin-top:14px">🚀 Roadmap (para seguir creciendo)</h3>
-<div class="mut" style="line-height:1.7;font-size:13.5px">
-✔ Hecho: agente NLP + scoring + favs + historial + reviews + admin + export<br>
-→ Siguiente: backend (Node + SQLite/Postgres + API REST)<br>
-→ Login con Google + favs en la nube<br>
-→ API real de IA (OpenAI) para resumir reseñas<br>
-→ Google Maps Places API + fotos + distancia<br>
-→ PWA + notificaciones + modo “ruleta random”<br>
-→ Panel de merchants para cargar su local
-</div></div>
-</div>
-</section>
-
-<footer>SaborIA Pro · DB local versionada · Migrá a backend cuando quieras — todo el código está separado en <b>db.js / agent.js / app.js</b></footer>
-</div>
-
-<div id="modal"><div class="modal-box" id="modalBox"></div></div>
 <div id="toast"></div>
 
-<script src="js/db.js"></script>
-<script src="js/agent.js"></script>
-<script src="js/geo.js"></script>
-<script src="js/ai-local.js"></script>
-<script src="js/app.js"></script>
-<script src="js/features.js"></script>
+<script>
+/* ==========================================================================
+   1. LOS 48 BARRIOS OFICIALES DE CABA
+   ========================================================================== */
+const BARRIOS_CABA = [
+  "Agronomía","Almagro","Balvanera","Barracas","Belgrano","Boedo","Caballito",
+  "Chacarita","Coghlan","Colegiales","Constitución","Flores","Floresta",
+  "La Boca","La Paternal","Liniers","Mataderos","Monte Castro","Monserrat",
+  "Nueva Pompeya","Núñez","Palermo","Parque Avellaneda","Parque Chacabuco",
+  "Parque Chas","Parque Patricios","Puerto Madero","Recoleta","Retiro",
+  "Saavedra","San Cristóbal","San Nicolás","San Telmo","Vélez Sársfield",
+  "Versalles","Villa Crespo","Villa del Parque","Villa Devoto","Villa General Mitre",
+  "Villa Lugano","Villa Luro","Villa Ortúzar","Villa Pueyrredón","Villa Real",
+  "Villa Riachuelo","Villa Santa Rita","Villa Soldati","Villa Urquiza"
+];
+
+/* ==========================================================================
+   2. FOTOS REALES POR RUBRO + 65 RESTAURANTES DE TODA CABA
+   ========================================================================== */
+const FOTOS = {
+  parrilla: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+  parrilla2: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
+  sushi: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=80",
+  sushi2: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=800&q=80",
+  pizza: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80",
+  pizza2: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80",
+  pasta: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80",
+  pasta2: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80",
+  burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
+  veggie: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+  cafe: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80",
+  tacos: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80",
+  peruana: "https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80",
+  bodegon: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+  mariscos: "https://images.unsplash.com/photo-1534080564583-6be75777b70a?auto=format&fit=crop&w=800&q=80",
+  arabe: "https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80"
+};
+
+const SEED = [
+  {id:"r01",nombre:"Don Julio",barrio:"Palermo",tipos:["Parrilla"],precio:"$$$",promedio:22000,rating:4.9,nResenas:8421,direccion:"Guatemala 4691, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla emblemática con carne madurada de pastura y cava histórica.",extras:["vino"],keywords:["bife de chorizo","jugoso","malbec","carne","premium"],resenas:[{t:"El bife de chorizo más jugoso de Buenos Aires y un malbec inolvidable.",a:"Sofía M.",r:5},{t:"Atención impecable, carne a punto perfecto.",a:"Diego R.",r:5}]},
+  {id:"r02",nombre:"La Cabrera",barrio:"Palermo",tipos:["Parrilla"],precio:"$$",promedio:14500,rating:4.8,nResenas:6102,direccion:"José A. Cabrera 5099, CABA",foto:FOTOS.parrilla2,descripcion:"Cortes clásicos argentinos acompañados de decenas de cazuelas.",extras:["vino","delivery"],keywords:["ojo de bife","jugoso","abundante","guarniciones"],resenas:[{t:"Ojo de bife tierno y porciones súper abundantes con cazuelas.",a:"Martín P.",r:5},{t:"Gran relación calidad-precio en pleno Palermo.",a:"Luz A.",r:4}]},
+  {id:"r03",nombre:"Osaka Palermo",barrio:"Palermo",tipos:["Sushi","Peruana"],precio:"$$$",promedio:19000,rating:4.8,nResenas:3200,direccion:"Soler 5608, CABA",foto:FOTOS.sushi,descripcion:"Fusión nikkei de autor: tiraditos, nigiris flameados y coctelería.",extras:["vino"],keywords:["sushi","fresco","tiradito","nikkei","salmón"],resenas:[{t:"El salmón fresquísimo y los tiraditos nikkei son de otro planeta.",a:"Valen T.",r:5},{t:"Ambiente moderno ideal para una cita.",a:"Kenji S.",r:5}]},
+  {id:"r04",nombre:"Picsa",barrio:"Palermo",tipos:["Pizzería","Italiana"],precio:"$",promedio:7500,rating:4.6,nResenas:2800,direccion:"Nicaragua 4896, CABA",foto:FOTOS.pizza,descripcion:"Pizza porteña de masa madre horneada a leña.",extras:["delivery","veggie"],keywords:["pizza","masa madre","crujiente","muzza"],resenas:[{t:"Masa madre crujiente y aireada, la fugazzeta es espectacular.",a:"Flor H.",r:5},{t:"Rápido, rico y accesible en Palermo.",a:"Tomi D.",r:4}]},
+  {id:"r05",nombre:"El Preferido de Palermo",barrio:"Palermo",tipos:["Bodegón","Argentina"],precio:"$$",promedio:12000,rating:4.7,nResenas:4300,direccion:"Jorge Luis Borges 2108, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón rosado histórico renovado con milanesas, tortilla y vermouth.",extras:["terraza","vino"],keywords:["milanesa","tortilla","vermouth","bodegon"],resenas:[{t:"La milanesa de bife de chorizo y la tortilla babé son sublimes.",a:"Ivo S.",r:5},{t:"Mesas en la vereda con mucha onda.",a:"Delfi C.",r:4}]},
+  {id:"r06",nombre:"Ninina",barrio:"Palermo",tipos:["Café / Brunch","Saludable"],precio:"$$",promedio:8500,rating:4.5,nResenas:2700,direccion:"Gorriti 4738, CABA",foto:FOTOS.cafe,descripcion:"Café de especialidad, pastelería artesanal y brunch todo el día.",extras:["terraza","veggie","pet friendly"],keywords:["cafe","brunch","torta","tranquilo","dulce"],resenas:[{t:"Excelente café de especialidad y carrot cake increíble.",a:"Cande B.",r:5},{t:"Ideal para desayunar o merendar tranquilo.",a:"Nacho F.",r:4}]},
+  {id:"r07",nombre:"Guerrín",barrio:"San Nicolás",tipos:["Pizzería"],precio:"$",promedio:6000,rating:4.7,nResenas:12500,direccion:"Av. Corrientes 1368, CABA",foto:FOTOS.pizza2,descripcion:"Templo histórico de la pizza al molde desde 1932 en Avenida Corrientes.",extras:["delivery"],keywords:["muzza","fugazzeta","barato","abundante","clasico"],resenas:[{t:"La mejor muzza al molde de Corrientes, súper abundante.",a:"Pablo G.",r:5},{t:"Clásico porteño que nunca falla antes del teatro.",a:"Marta S.",r:5}]},
+  {id:"r08",nombre:"El Cuartito",barrio:"Retiro",tipos:["Pizzería"],precio:"$",promedio:6200,rating:4.7,nResenas:9800,direccion:"Talcahuano 937, CABA",foto:FOTOS.pizza,descripcion:"Pizzería mítica de 1934 famosa por su fugazzeta y fainá.",extras:["delivery"],keywords:["fugazzeta","muzza","faina","barato"],resenas:[{t:"La fugazzeta con jamón y morrones es gloria pura.",a:"Esteban L.",r:5},{t:"Atención rápida de mostrador y salón.",a:"Silvia R.",r:5}]},
+  {id:"r09",nombre:"Tanta",barrio:"Retiro",tipos:["Peruana"],precio:"$$",promedio:12000,rating:4.6,nResenas:3100,direccion:"Esmeralda 938, CABA",foto:FOTOS.peruana,descripcion:"Cocina criolla peruana de Gastón Acurio con pisco y ceviches.",extras:["delivery","vino"],keywords:["ceviche","lomo saltado","fresco","picante"],resenas:[{t:"Ceviche súper fresco y lomo saltado con el punto justo.",a:"Lucía V.",r:5},{t:"Porciones generosas y excelente pisco sour.",a:"Andrés M.",r:4}]},
+  {id:"r10",nombre:"La Brigada",barrio:"San Telmo",tipos:["Parrilla"],precio:"$$",promedio:13000,rating:4.7,nResenas:5300,direccion:"Estados Unidos 465, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla tradicional futbolera famosa por cortar la carne con cuchara.",extras:["vino"],keywords:["entraña","provoleta","jugoso","tradicional"],resenas:[{t:"La entraña se corta con cuchara y la provoleta es gloriosa.",a:"Jorge C.",r:5},{t:"Mística futbolera y excelente vino.",a:"Ana K.",r:4}]},
+  {id:"r11",nombre:"El Desnivel",barrio:"San Telmo",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7500,rating:4.5,nResenas:4900,direccion:"Defensa 855, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón auténtico con parrilla al paso y platos abundantes.",extras:["delivery"],keywords:["barato","bife","milanesa","abundante","casero"],resenas:[{t:"Precios súper económicos y porciones gigantes.",a:"Rochi F.",r:4},{t:"Auténtico bodegón de San Telmo, cero pretensiones.",a:"John D.",r:5}]},
+  {id:"r12",nombre:"Hierbabuena",barrio:"San Telmo",tipos:["Veggie","Saludable"],precio:"$$",promedio:9500,rating:4.6,nResenas:2400,direccion:"Av. Caseros 454, CABA",foto:FOTOS.veggie,descripcion:"Restaurante orgánico y plant-based sobre el boulevard Caseros.",extras:["terraza","veggie","pet friendly"],keywords:["vegano","saludable","terraza","fresco","sin gluten"],resenas:[{t:"Mesas en la vereda arbolada de Caseros y hamburguesas veganas increíbles.",a:"Juli N.",r:5},{t:"Todo fresco, orgánico y pet friendly.",a:"Belu Q.",r:5}]},
+  {id:"r13",nombre:"Sagardi",barrio:"San Telmo",tipos:["Española"],precio:"$$$",promedio:16500,rating:4.6,nResenas:1900,direccion:"Humberto 1º 319, CABA",foto:FOTOS.mariscos,descripcion:"Asador vasco con barra de pintxos, txuleta y sidra.",extras:["vino"],keywords:["pintxos","española","txuleta","vino"],resenas:[{t:"Barra de pintxos variada y excelente carne madurada.",a:"Aitor G.",r:5},{t:"Ideal para picar algo con buena copa de vino.",a:"Nati E.",r:4}]},
+  {id:"r14",nombre:"Roux",barrio:"Recoleta",tipos:["Autor","Francesa"],precio:"$$$",promedio:18500,rating:4.8,nResenas:1850,direccion:"Peña 2300, CABA",foto:FOTOS.pasta,descripcion:"Bistró de alta cocina mediterránea y francesa en Recoleta.",extras:["vino"],keywords:["romantico","elegante","vino","risotto","autor"],resenas:[{t:"Ideal para aniversario, atención cálida y platos delicados.",a:"Clara B.",r:5},{t:"Excelente cava de vinos y cocina refinada.",a:"Fede Z.",r:5}]},
+  {id:"r15",nombre:"El Sanjuanino",barrio:"Recoleta",tipos:["Bodegón","Argentina"],precio:"$",promedio:7000,rating:4.5,nResenas:4200,direccion:"Posadas 1515, CABA",foto:FOTOS.bodegon,descripcion:"Empanadas al horno de barro, locro y humita tradicional.",extras:["delivery"],keywords:["empanadas","locro","barato","casero"],resenas:[{t:"Las mejores empanadas de carne cortada a cuchillo en Recoleta.",a:"Mati S.",r:5},{t:"Rico, rápido y económico.",a:"Pau R.",r:4}]},
+  {id:"r16",nombre:"La Biela",barrio:"Recoleta",tipos:["Café / Brunch","Argentina"],precio:"$$",promedio:9500,rating:4.4,nResenas:6800,direccion:"Av. Pres. Manuel Quintana 596, CABA",foto:FOTOS.cafe,descripcion:"Café notable histórico frente a Plaza Francia con terraza arbolada.",extras:["terraza"],keywords:["cafe","terraza","clasico","recoleta"],resenas:[{t:"Sentarse bajo el gomero histórico a tomar un café es único.",a:"Horacio M.",r:5},{t:"Clásico porteño tradicional.",a:"Beatriz V.",r:4}]},
+  {id:"r17",nombre:"Narda Comedor",barrio:"Belgrano",tipos:["Saludable","Veggie"],precio:"$$",promedio:10500,rating:4.6,nResenas:3400,direccion:"Mariscal Antonio José de Sucre 664, CABA",foto:FOTOS.veggie,descripcion:"Cocina luminosa enfocada en vegetales de estación y platos reales.",extras:["terraza","veggie","pet friendly"],keywords:["saludable","fresco","ensalada","terraza","vegetales"],resenas:[{t:"Lugar luminoso con terraza, platos frescos y muy sabrosos.",a:"Pau J.",r:5},{t:"Gran opción saludable en Belgrano.",a:"Maru D.",r:4}]},
+  {id:"r18",nombre:"Yuzu Izakaya",barrio:"Belgrano",tipos:["Sushi","Asiática"],precio:"$$",promedio:11000,rating:4.7,nResenas:1600,direccion:"Blanco Encalada 1620, CABA",foto:FOTOS.sushi2,descripcion:"Taberna japonesa con ramen casero, gyozas y sushi fresco.",extras:["delivery"],keywords:["ramen","sushi","fresco","gyozas"],resenas:[{t:"Ramen auténtico y piezas de sushi súper frescas.",a:"Aki N.",r:5},{t:"Excelente precio para la calidad japonesa que tiene.",a:"Flor S.",r:5}]},
+  {id:"r19",nombre:"Fábrica de Tacos",barrio:"Belgrano",tipos:["Mexicana"],precio:"$",promedio:7200,rating:4.4,nResenas:2900,direccion:"Av. Juramento 1666, CABA",foto:FOTOS.tacos,descripcion:"Taquería callejera con tortillas de maíz, guacamole y margaritas.",extras:["delivery"],keywords:["tacos","picante","guacamole","barato"],resenas:[{t:"Tacos al pastor bien sabrosos y salsas picantes de verdad.",a:"Santi O.",r:4},{t:"Ideal para ir con amigos sin gastar de más.",a:"Mica R.",r:4}]},
+  {id:"r20",nombre:"El Pobre Luis",barrio:"Belgrano",tipos:["Parrilla"],precio:"$$",promedio:12500,rating:4.7,nResenas:4600,direccion:"Arribeños 2393, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla uruguaya de culto con pamplonas y achuras.",extras:["vino"],keywords:["pamplona","achuras","asado","jugoso"],resenas:[{t:"La pamplona de pollo y las mollejas son de otro mundo.",a:"Esteban G.",r:5},{t:"Atención rápida y calidad constante.",a:"Rocío B.",r:5}]},
+  {id:"r21",nombre:"Il Matterello",barrio:"La Boca",tipos:["Italiana"],precio:"$$",promedio:10000,rating:4.7,nResenas:3100,direccion:"Martín Rodríguez 517, CABA",foto:FOTOS.pasta2,descripcion:"Pastas artesanales emilianas amasadas a mano en La Boca.",extras:["vino"],keywords:["pasta","sorrentinos","casero","italiana"],resenas:[{t:"Pastas artesanales increíbles, los tortelloni son obligatorios.",a:"Nonna E.",r:5},{t:"Un clásico imperdible de La Boca.",a:"Hugo T.",r:5}]},
+  {id:"r22",nombre:"El Obrero",barrio:"La Boca",tipos:["Bodegón","Parrilla"],precio:"$",promedio:8000,rating:4.6,nResenas:3700,direccion:"Agustín R. Caffarena 64, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón mítico fundado en 1954 con paredes llenas de historia.",extras:["vino"],keywords:["bodegon","milanesa","rabas","barato","clasico"],resenas:[{t:"Rabas tiernas, milanesa napolitana gigante y mística única.",a:"Gustavo P.",r:5},{t:"Auténtico bodegón porteño.",a:"Elena S.",r:5}]},
+  {id:"r23",nombre:"Cabaña Las Lilas",barrio:"Puerto Madero",tipos:["Parrilla"],precio:"$$$",promedio:24000,rating:4.7,nResenas:4800,direccion:"Av. Alicia Moreau de Justo 516, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla de lujo frente al dique con cortes propios y terraza al río.",extras:["terraza","vino"],keywords:["vista","lomo","premium","terraza","vino"],resenas:[{t:"Vista hermosa al dique y cortes de carne de primer nivel.",a:"Carlos H.",r:5},{t:"Servicio de excelencia para una cena especial.",a:"Laura N.",r:5}]},
+  {id:"r24",nombre:"La Parolaccia",barrio:"Puerto Madero",tipos:["Italiana"],precio:"$$$",promedio:17000,rating:4.6,nResenas:5200,direccion:"Av. Alicia Moreau de Justo 1052, CABA",foto:FOTOS.pasta,descripcion:"Cocina italiana clásica con vista al río y pastas caseras.",extras:["terraza","vino"],keywords:["pasta","risotto","italiana","vista"],resenas:[{t:"Muy buenas pastas y excelente atención frente al dique.",a:"Verónica L.",r:5},{t:"Clásico italiano que nunca falla.",a:"Mariano D.",r:4}]},
+  {id:"r25",nombre:"Sarkis",barrio:"Villa Crespo",tipos:["Árabe / Armenia"],precio:"$",promedio:8000,rating:4.8,nResenas:9200,direccion:"Thames 1101, CABA",foto:FOTOS.arabe,descripcion:"Legendario restaurante armenio con keppe, hummus y tabule abundante.",extras:["veggie"],keywords:["arabe","hummus","keppe","abundante","barato"],resenas:[{t:"El keppe crudo y el hummus son insuperables, porciones enormes.",a:"Gaby K.",r:5},{t:"Vale la pena esperar mesa, calidad y precio únicos.",a:"Leo M.",r:5}]},
+  {id:"r26",nombre:"Chuí",barrio:"Villa Crespo",tipos:["Veggie","Pizzería"],precio:"$$",promedio:10500,rating:4.7,nResenas:2100,direccion:"Loyola 1250, CABA",foto:FOTOS.veggie,descripcion:"Jardín selvático escondido con cocina vegetal al horno de barro.",extras:["terraza","veggie","pet friendly"],keywords:["terraza","jardin","veggie","pizza","creativo"],resenas:[{t:"El patio lleno de plantas es mágico y los hongos al horno son top.",a:"Sole F.",r:5},{t:"Ideal para cita o ir con amigos en un jardín único.",a:"Rama K.",r:5}]},
+  {id:"r27",nombre:"Café San Bernardo",barrio:"Villa Crespo",tipos:["Bodegón","Pizzería"],precio:"$",promedio:5500,rating:4.5,nResenas:3800,direccion:"Av. Corrientes 5436, CABA",foto:FOTOS.burger,descripcion:"Bar notable con ping-pong, pool, hamburguesas y empanadas.",extras:["delivery"],keywords:["amigos","barato","birra","empanadas","noche"],resenas:[{t:"Planazo con amigos: ping pong, birra fría y empanadas.",a:"Tati U.",r:5},{t:"Clásico bar notable con mucha onda.",a:"Lean W.",r:4}]},
+  {id:"r28",nombre:"Anchoíta",barrio:"Chacarita",tipos:["Autor","Argentina"],precio:"$$$",promedio:18000,rating:4.9,nResenas:2500,direccion:"Juan Ramírez de Velasco 1520, CABA",foto:FOTOS.bodegon,descripcion:"Cocina argentina contemporánea, charcutería propia y cava de 700 etiquetas.",extras:["vino"],keywords:["autor","vino","embutidos","creativo"],resenas:[{t:"De las mejores experiencias gastronómicas de Chacarita y Buenos Aires.",a:"Seba V.",r:5},{t:"Quesos, charcutería y vinos increíbles.",a:"Camila D.",r:5}]},
+  {id:"r29",nombre:"Donnet",barrio:"Chacarita",tipos:["Veggie"],precio:"$$",promedio:9500,rating:4.7,nResenas:1400,direccion:"Jorge Newbery 4081, CABA",foto:FOTOS.veggie,descripcion:"Cocina 100% basada en hongos y plantas con ambiente íntimo.",extras:["veggie","vino"],keywords:["hongos","vegano","creativo","chacarita"],resenas:[{t:"Platos con hongos increíbles, súper original.",a:"Lola M.",r:5},{t:"Excelente opción vegana en Chacarita.",a:"Tomás R.",r:5}]},
+  {id:"r30",nombre:"Prosciutto",barrio:"Caballito",tipos:["Italiana"],precio:"$$",promedio:9800,rating:4.6,nResenas:2300,direccion:"Av. Pedro Goyena 1463, CABA",foto:FOTOS.pasta,descripcion:"Trattoria italiana moderna sobre el polo gastronómico de Pedro Goyena.",extras:["terraza","vino"],keywords:["pasta","risotto","terraza","caballito"],resenas:[{t:"Excelentes pastas caseras y linda vereda en Pedro Goyena.",a:"Vicky A.",r:5},{t:"Muy buena atención y tiramisú casero.",a:"Bruno Y.",r:4}]},
+  {id:"r31",nombre:"La Farola de Caballito",barrio:"Caballito",tipos:["Bodegón","Pizzería"],precio:"$",promedio:6800,rating:4.4,nResenas:4100,direccion:"Av. Rivadavia 4601, CABA",foto:FOTOS.bodegon,descripcion:"Clásico de barrio famoso por sus milanesas napolitanas gigantes.",extras:["delivery"],keywords:["milanesa","abundante","barato","familiar"],resenas:[{t:"Con una milanesa napolitana comen tres personas.",a:"Damián L.",r:4},{t:"Clásico infalible de Caballito.",a:"Clara P.",r:4}]},
+  {id:"r32",nombre:"El Patio de los Lecheros",barrio:"Caballito",tipos:["Hamburguesería","Parrilla"],precio:"$",promedio:7500,rating:4.4,nResenas:5400,direccion:"Av. Donato Álvarez 175, CABA",foto:FOTOS.burger,descripcion:"Paseo gastronómico al aire libre con foodtrucks, música y mesas comunitarias.",extras:["terraza","pet friendly"],keywords:["aire libre","terraza","amigos","variedad"],resenas:[{t:"Ideal para ir en grupo porque cada uno elige lo que quiere.",a:"Meli R.",r:4},{t:"Muy buen ambiente al aire libre.",a:"Joaquín S.",r:4}]},
+  {id:"r33",nombre:"SushiPop Caballito",barrio:"Caballito",tipos:["Sushi"],precio:"$",promedio:8200,rating:4.3,nResenas:1800,direccion:"Av. Pedro Goyena 650, CABA",foto:FOTOS.sushi,descripcion:"Rolls clásicos y combinados accesibles para comer ahí o pedir.",extras:["delivery"],keywords:["sushi","rolls","barato","caballito"],resenas:[{t:"Buen precio y rolls frescos en Caballito.",a:"Facu B.",r:4},{t:"Entrega rápida y buen sabor.",a:"Sol G.",r:4}]},
+  {id:"r34",nombre:"Lo de Charly",barrio:"Villa Ortúzar",tipos:["Parrilla"],precio:"$",promedio:7200,rating:4.6,nResenas:5200,direccion:"Av. Álvarez Thomas 2101, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla abierta las 24 horas, ícono nocturno porteño.",extras:["delivery"],keywords:["choripan","vacio","barato","noche","parrilla"],resenas:[{t:"Abierto 24hs, el sándwich de vacío es gloria pura.",a:"Nico F.",r:5},{t:"Rápido, barato y siempre fresco.",a:"Gise M.",r:4}]},
+  {id:"r35",nombre:"La Mezzetta",barrio:"Villa Ortúzar",tipos:["Pizzería"],precio:"$",promedio:5000,rating:4.8,nResenas:7100,direccion:"Av. Álvarez Thomas 1321, CABA",foto:FOTOS.pizza2,descripcion:"Pizzería al paso legendaria por su fugazzeta rellena chorreante.",extras:["delivery"],keywords:["fugazzeta","muzza","barato","queso"],resenas:[{t:"La fugazzeta rellena con más queso de toda la ciudad.",a:"Fede O.",r:5},{t:"Se come de parado, barato e inolvidable.",a:"Agus L.",r:5}]},
+  {id:"r36",nombre:"Los Bohemios",barrio:"Almagro",tipos:["Bodegón","Argentina"],precio:"$",promedio:6500,rating:4.5,nResenas:2900,direccion:"Av. Díaz Vélez 4399, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón tradicional de Almagro con platos caseros y precios amigables.",extras:["delivery"],keywords:["casero","barato","milanesa","pasta"],resenas:[{t:"Comida casera de verdad a precios de barrio.",a:"Hernán T.",r:5},{t:"Muy buena atención y platos abundantes.",a:"Silvia K.",r:4}]},
+  {id:"r37",nombre:"Las Violetas",barrio:"Almagro",tipos:["Café / Brunch"],precio:"$$",promedio:9500,rating:4.7,nResenas:8900,direccion:"Av. Rivadavia 3899, CABA",foto:FOTOS.cafe,descripcion:"Confitería histórica con vitrales europeos, masas finas y té completo.",extras:[],keywords:["merienda","cafe","tortas","clasico","almagro"],resenas:[{t:"Los vitrales y la merienda completa son un viaje en el tiempo.",a:"Alicia R.",r:5},{t:"Impecable atención de mozos de oficio.",a:"Roberto F.",r:5}]},
+  {id:"r38",nombre:"Cervecería Strange",barrio:"Colegiales",tipos:["Hamburguesería","Cervecería"],precio:"$",promedio:7800,rating:4.7,nResenas:2100,direccion:"Delgado 658, CABA",foto:FOTOS.burger,descripcion:"Fábrica de cerveza artesanal de culto con burgers y patio.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","patio","terraza","amigos"],resenas:[{t:"Las mejores birras artesanales de CABA y burgers tremendas.",a:"Lucas P.",r:5},{t:"Patio súper cómodo para ir con amigos y perros.",a:"Cata M.",r:5}]},
+  {id:"r39",nombre:"Cantina Pierino",barrio:"Balvanera",tipos:["Italiana","Bodegón"],precio:"$",promedio:7200,rating:4.6,nResenas:3300,direccion:"Lavalle 3499, CABA",foto:FOTOS.pasta2,descripcion:"Cantina histórica del Abasto con pastas caseras y fusilli al fierrito.",extras:["vino"],keywords:["pasta","fusilli","abasto","barato","casero"],resenas:[{t:"Fusilli al fierrito con tuco y pesto espectaculares.",a:"Osvaldo D.",r:5},{t:"Historia viva del Abasto.",a:"Elena M.",r:4}]},
+  {id:"r40",nombre:"Café Margot",barrio:"Boedo",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:6800,rating:4.6,nResenas:4100,direccion:"Av. Boedo 857, CABA",foto:FOTOS.cafe,descripcion:"Bar notable de Boedo famoso por su sándwich de pavita al escabeche.",extras:["vino"],keywords:["pavita","boedo","cafe","notable","barato"],resenas:[{t:"El sándwich de pavita en escabeche es patrimonio porteño.",a:"Raúl C.",r:5},{t:"Mística de tango y café en Boedo.",a:"Mónica P.",r:5}]},
+  {id:"r41",nombre:"Pan y Arte",barrio:"Boedo",tipos:["Argentina","Bodegón"],precio:"$$",promedio:9500,rating:4.6,nResenas:2200,direccion:"Av. Boedo 876, CABA",foto:FOTOS.bodegon,descripcion:"Restaurante regional con empanadas salteñas, humita y peña.",extras:["vino"],keywords:["empanadas","locro","boedo","regional"],resenas:[{t:"Excelentes empanadas y ambiente cálido en Boedo.",a:"César G.",r:5},{t:"Muy buena comida norteña.",a:"Patricia L.",r:4}]},
+  {id:"r42",nombre:"El Galpón de Tacuara",barrio:"Villa Devoto",tipos:["Cervecería","Hamburguesería"],precio:"$",promedio:7600,rating:4.5,nResenas:3600,direccion:"Av. Francisco Beiró 3410, CABA",foto:FOTOS.burger,descripcion:"Cervecería artesanal con patio cervecero y burgers en Devoto.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","devoto","patio"],resenas:[{t:"Gran patio en Devoto y muy buenas IPA.",a:"Tomi V.",r:5},{t:"Ideal para juntarse a la noche.",a:"Luli A.",r:4}]},
+  {id:"r43",nombre:"Alicia",barrio:"Villa Devoto",tipos:["Italiana","Autor"],precio:"$$",promedio:12000,rating:4.7,nResenas:1500,direccion:"Asunción 4102, CABA",foto:FOTOS.pasta,descripcion:"Restaurante de pastas y cocina mediterránea frente a Plaza Arenales.",extras:["terraza","vino"],keywords:["pasta","devoto","terraza","vino"],resenas:[{t:"Hermosa esquina en Devoto con pastas de diez.",a:"Valeria M.",r:5},{t:"Gran servicio y carta de vinos.",a:"Diego P.",r:5}]},
+  {id:"r44",nombre:"Tigre Morado",barrio:"Núñez",tipos:["Peruana","Sushi"],precio:"$$",promedio:12500,rating:4.6,nResenas:1900,direccion:"Av. del Libertador 7400, CABA",foto:FOTOS.peruana,descripcion:"Cevichería y barra nikkei moderna en Núñez.",extras:["terraza","delivery"],keywords:["ceviche","sushi","fresco","nunez"],resenas:[{t:"Ceviche carretillero espectacular y buena barra.",a:"Sofi R.",r:5},{t:"Muy lindo ambiente en Núñez.",a:"Fran G.",r:4}]},
+  {id:"r45",nombre:"Don Benito",barrio:"Villa Urquiza",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7800,rating:4.5,nResenas:2800,direccion:"Av. Triunvirato 4300, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla de barrio con menú ejecutivo y cortes clásicos.",extras:["delivery"],keywords:["parrilla","barato","urquiza","asado"],resenas:[{t:"Muy buena parrilla de barrio en Villa Urquiza.",a:"Carlos M.",r:4},{t:"Precios razonables y buena atención.",a:"Laura D.",r:5}]},
+  {id:"r46",nombre:"Los Orientales",barrio:"Flores",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7000,rating:4.5,nResenas:3100,direccion:"Av. Rivadavia 6700, CABA",foto:FOTOS.bodegon,descripcion:"Parrilla y restaurante clásico del centro de Flores.",extras:["delivery"],keywords:["flores","barato","milanesa","parrilla"],resenas:[{t:"Un clásico de Flores, siempre lleno y abundante.",a:"Martín G.",r:5},{t:"Excelente relación precio calidad.",a:"Ana L.",r:4}]},
+  {id:"r47",nombre:"El Ferroviario",barrio:"Liniers",tipos:["Parrilla","Bodegón"],precio:"$",promedio:8500,rating:4.6,nResenas:6700,direccion:"Av. Reservistas Argentinos 219, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla gigante con cortes XL y precios populares.",extras:["delivery"],keywords:["asado","abundante","barato","vacio","parrilla"],resenas:[{t:"Porciones monstruosas para compartir y carne muy tierna.",a:"Pepe M.",r:5},{t:"El mejor precio-cantidad del oeste porteño.",a:"Nora J.",r:4}]},
+  {id:"r48",nombre:"El Cedrón",barrio:"Mataderos",tipos:["Pizzería","Bodegón"],precio:"$",promedio:6500,rating:4.7,nResenas:5400,direccion:"Av. Juan Bautista Alberdi 6101, CABA",foto:FOTOS.pizza,descripcion:"Pizzería y bar notable histórico en el corazón de Mataderos.",extras:["delivery"],keywords:["pizza","empanadas","mataderos","barato"],resenas:[{t:"La pizza a la piedra y las empanadas fritas son imperdibles.",a:"Héctor B.",r:5},{t:"Patrimonio de Mataderos.",a:"Norma C.",r:5}]},
+  {id:"r49",nombre:"Bar El Progreso",barrio:"Barracas",tipos:["Bodegón","Argentina"],precio:"$",promedio:6800,rating:4.5,nResenas:2400,direccion:"Av. Montes de Oca 1700, CABA",foto:FOTOS.bodegon,descripcion:"Bar notable de 1900 con vermouth, picadas y minutas caseras.",extras:["vino"],keywords:["vermouth","picada","barracas","barato"],resenas:[{t:"Ideal para picada con vermouth en Barracas.",a:"Sergio L.",r:5},{t:"Mucha historia y buena atención.",a:"Claudia M.",r:4}]},
+  {id:"r50",nombre:"Spiagge di Napoli",barrio:"Boedo",tipos:["Italiana","Bodegón"],precio:"$",promedio:7200,rating:4.6,nResenas:4800,direccion:"Av. Independencia 3527, CABA",foto:FOTOS.pasta2,descripcion:"Cantina italiana tradicional con pastas abundantes y precios bajos.",extras:["vino"],keywords:["pasta","ravioles","tuco","barato","abundante"],resenas:[{t:"Los fucciles con estofado son gigantes y riquísimos.",a:"Marcelo T.",r:5},{t:"Cantina clásica porteña.",a:"Susana G.",r:4}]},
+  {id:"r51",nombre:"La Esperanza de los Ascurra",barrio:"Villa Crespo",tipos:["Española","Bodegón"],precio:"$",promedio:7500,rating:4.6,nResenas:3200,direccion:"Av. Corrientes 6004, CABA",foto:FOTOS.mariscos,descripcion:"Vermutería y tapeo español con tortilla, rabas y croquetas.",extras:["terraza","vino"],keywords:["tapas","tortilla","vermouth","rabas"],resenas:[{t:"Tortilla española babé y vermouth tirado de primera.",a:"Julián H.",r:5},{t:"Gran ambiente para ir con amigos.",a:"Camila R.",r:5}]},
+  {id:"r52",nombre:"Bodegón Núñez",barrio:"Núñez",tipos:["Bodegón","Argentina"],precio:"$",promedio:7800,rating:4.5,nResenas:2900,direccion:"Arribeños 3198, CABA",foto:FOTOS.bodegon,descripcion:"Platos caseros gigantes y milanesas para compartir.",extras:["delivery"],keywords:["milanesa","abundante","nunez","barato"],resenas:[{t:"Milanesas gigantes y precios muy justos.",a:"Pablo D.",r:5},{t:"Excelente bodegón de barrio.",a:"Mariana F.",r:4}]},
+  {id:"r53",nombre:"La Conga",barrio:"Balvanera",tipos:["Peruana"],precio:"$",promedio:6500,rating:4.6,nResenas:6100,direccion:"La Rioja 39, CABA",foto:FOTOS.peruana,descripcion:"Restaurante peruano popular famoso por su pollo a la brasa y ceviche abundante.",extras:["delivery"],keywords:["ceviche","pollo","peruana","barato","abundante"],resenas:[{t:"Porciones enormes de ceviche y arroz chaufa a precio regalado.",a:"Kevin M.",r:5},{t:"Siempre lleno porque se come increíble y barato.",a:"Rosa T.",r:5}]},
+  {id:"r54",nombre:"Miramar",barrio:"San Cristóbal",tipos:["Española","Bodegón"],precio:"$$",promedio:9500,rating:4.6,nResenas:3500,direccion:"Av. San Juan 1999, CABA",foto:FOTOS.mariscos,descripcion:"Rotisería y bodegón español histórico con mariscos, rabas y caracoles.",extras:["vino"],keywords:["rabas","mariscos","paella","clasico"],resenas:[{t:"Las mejores rabas y tortilla de San Cristóbal.",a:"Armando P.",r:5},{t:"Bodegón con historia y platos muy bien servidos.",a:"Liliana S.",r:4}]},
+  {id:"r55",nombre:"El Imparcial",barrio:"Monserrat",tipos:["Española","Mariscos"],precio:"$$",promedio:11000,rating:4.5,nResenas:4100,direccion:"Hipólito Yrigoyen 1201, CABA",foto:FOTOS.mariscos,descripcion:"El restaurante más antiguo de Buenos Aires (1860), especialista en paellas y pescados.",extras:["vino"],keywords:["paella","mariscos","pescado","monserrat"],resenas:[{t:"Paella valenciana abundante y servicio clásico.",a:"Enrique G.",r:5},{t:"Un ícono histórico frente a Plaza Congreso.",a:"Marta L.",r:4}]},
+  {id:"r56",nombre:"Los Galgos",barrio:"San Nicolás",tipos:["Café / Brunch","Bodegón"],precio:"$$",promedio:9000,rating:4.6,nResenas:3700,direccion:"Av. Callao 501, CABA",foto:FOTOS.cafe,descripcion:"Bar notable restaurado con vermouth, minutas porteñas y pastelería.",extras:["vino"],keywords:["cafe","vermouth","milanesa","notable"],resenas:[{t:"Hermosa restauración de un café notable, gran comida.",a:"Luciana P.",r:5},{t:"Ideal tanto para desayunar como para cenar.",a:"Mateo R.",r:5}]},
+  {id:"r57",nombre:"El Banderín",barrio:"Almagro",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:6200,rating:4.5,nResenas:2600,direccion:"Guardia Vieja 3601, CABA",foto:FOTOS.cafe,descripcion:"Cafetín tradicional decorado con cientos de banderines de fútbol.",extras:[],keywords:["picada","cafe","futbol","barato","almagro"],resenas:[{t:"Un museo del fútbol en Almagro con buenas picadas.",a:"Diego A.",r:5},{t:"Atención amable y precios accesibles.",a:"Sandra M.",r:4}]},
+  {id:"r58",nombre:"Parrilla Peña",barrio:"San Nicolás",tipos:["Parrilla"],precio:"$$",promedio:11500,rating:4.6,nResenas:3900,direccion:"Rodríguez Peña 682, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla clásica porteña con empanada de cortesía y cortes tiernos.",extras:["vino"],keywords:["bife","empanadas","parrilla","centro"],resenas:[{t:"Te reciben con empanada frita caliente y la carne es tiernísima.",a:"Gonzalo V.",r:5},{t:"Excelente parrilla cerca de Tribunales.",a:"Valeria K.",r:4}]},
+  {id:"r59",nombre:"Cervecería Baum Saavedra",barrio:"Saavedra",tipos:["Cervecería","Hamburguesería"],precio:"$",promedio:7500,rating:4.4,nResenas:2100,direccion:"Av. García del Río 2957, CABA",foto:FOTOS.burger,descripcion:"Cervecería frente al Parque Saavedra con terraza y burgers.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","saavedra","terraza"],resenas:[{t:"Linda ubicación frente al parque con buenas birras.",a:"Nicolás C.",r:4},{t:"Muy buenas papas y hamburguesas.",a:"Florencia B.",r:4}]},
+  {id:"r60",nombre:"La Guitarrita",barrio:"Núñez",tipos:["Pizzería"],precio:"$",promedio:6800,rating:4.5,nResenas:4400,direccion:"Cuba 3300, CABA",foto:FOTOS.pizza,descripcion:"Pizzería tradicional de Núñez con fainá crujiente y ambiente futbolero.",extras:["delivery"],keywords:["pizza","muzza","nunez","barato"],resenas:[{t:"Pizza al molde con mucho queso y ambiente familiar.",a:"Sebastián R.",r:5},{t:"Clásico de Núñez desde hace décadas.",a:"Paula G.",r:4}]},
+  {id:"r61",nombre:"Oli Café",barrio:"Colegiales",tipos:["Café / Brunch"],precio:"$$",promedio:9200,rating:4.6,nResenas:1700,direccion:"Costa Rica 6020, CABA",foto:FOTOS.cafe,descripcion:"Panadería de masa madre, laminados y brunch creativo en Colegiales.",extras:["terraza","veggie"],keywords:["brunch","cafe","croissant","colegiales"],resenas:[{t:"Los laminados y platos de brunch son de otro nivel.",a:"Sofía L.",r:5},{t:"Lugar súper luminoso y moderno.",a:"Martín E.",r:4}]},
+  {id:"r62",nombre:"El Mosquito",barrio:"Almagro",tipos:["Parrilla"],precio:"$",promedio:7600,rating:4.5,nResenas:3300,direccion:"Tte. Gral. Juan Domingo Perón 4499, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla de barrio con asado banderita y precios accesibles.",extras:["delivery"],keywords:["asado","parrilla","almagro","barato"],resenas:[{t:"Excelente asado a buen precio en Almagro.",a:"Jorge L.",r:5},{t:"Muy buena atención y porciones generosas.",a:"Carmen R.",r:4}]},
+  {id:"r63",nombre:"Café de García",barrio:"Villa Devoto",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:7200,rating:4.6,nResenas:3800,direccion:"Sanabria 3302, CABA",foto:FOTOS.cafe,descripcion:"Bar notable de 1927 con picadas legendarias y antigüedades.",extras:["vino"],keywords:["picada","notable","devoto","clasico"],resenas:[{t:"La picada completa es una fiesta y el lugar es un museo.",a:"Rubén M.",r:5},{t:"Imperdible en Villa Devoto.",a:"Graciela P.",r:5}]},
+  {id:"r64",nombre:"Albamonte",barrio:"Chacarita",tipos:["Italiana","Bodegón"],precio:"$$",promedio:10500,rating:4.6,nResenas:4100,direccion:"Av. Corrientes 6735, CABA",foto:FOTOS.pasta,descripcion:"Cantina tradicional frente al parque con pastas, milanesas y pizza.",extras:["vino"],keywords:["pasta","milanesa","chacarita","clasico"],resenas:[{t:"Pastas caseras y servicio tradicional de toda la vida.",a:"Alfredo S.",r:5},{t:"Muy abundante y sabroso.",a:"Mónica D.",r:4}]},
+  {id:"r65",nombre:"Parrilla Don Zoilo",barrio:"Villa Crespo",tipos:["Parrilla"],precio:"$$",promedio:11500,rating:4.6,nResenas:2800,direccion:"Av. Honorio Pueyrredón 1406, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla clásica de Villa Crespo con cortes jugosos y atención familiar.",extras:["vino","delivery"],keywords:["bife","asado","jugoso","villa crespo"],resenas:[{t:"Cortes tiernos al punto pedido y buena carta de vinos.",a:"Cristian F.",r:5},{t:"Muy recomendable en Villa Crespo.",a:"Natalia V.",r:4}]}
+];
+
+/* ==========================================================================
+   3. PERSISTENCIA (REGISTRO, LOGIN, FAVORITOS Y NUEVOS LOCALES)
+   ========================================================================== */
+const LS = {
+  users: "saboria_users_v5",
+  session: "saboria_session_v5",
+  custom: "saboria_custom_v5",
+  reviews: "saboria_rev_v5"
+};
+const getLS = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const setLS = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+const Auth = {
+  current() { return getLS(LS.session, null); },
+  register(nombre, email, pass) {
+    const users = getLS(LS.users, []);
+    if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+      throw new Error("Ese correo ya está registrado.");
+    }
+    const user = { id: "u" + Date.now(), nombre, email, pass, favs: [] };
+    users.push(user);
+    setLS(LS.users, users);
+    setLS(LS.session, { id: user.id, nombre: user.nombre, email: user.email });
+    return user;
+  },
+  login(email, pass) {
+    const users = getLS(LS.users, []);
+    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
+    if (!user) throw new Error("Correo o contraseña incorrectos.");
+    setLS(LS.session, { id: user.id, nombre: user.nombre, email: user.email });
+    return user;
+  },
+  logout() { localStorage.removeItem(LS.session); },
+  getFavs() {
+    const cur = this.current();
+    if (!cur) return getLS("saboria_guest_favs_v5", []);
+    const user = getLS(LS.users, []).find(u => u.id === cur.id);
+    return user ? (user.favs || []) : [];
+  },
+  toggleFav(restId) {
+    const cur = this.current();
+    if (!cur) {
+      let gf = getLS("saboria_guest_favs_v5", []);
+      gf = gf.includes(restId) ? gf.filter(x => x !== restId) : [...gf, restId];
+      setLS("saboria_guest_favs_v5", gf);
+      return gf;
+    }
+    const users = getLS(LS.users, []);
+    const idx = users.findIndex(u => u.id === cur.id);
+    if (idx >= 0) {
+      const f = users[idx].favs || [];
+      users[idx].favs = f.includes(restId) ? f.filter(x => x !== restId) : [...f, restId];
+      setLS(LS.users, users);
+      return users[idx].favs;
+    }
+    return [];
+  }
+};
+
+const DB = {
+  getAll() {
+    const custom = getLS(LS.custom, []);
+    const extraRevs = getLS(LS.reviews, {});
+    return [...custom, ...SEED].map(r => {
+      const added = extraRevs[r.id] || [];
+      if (!added.length) return r;
+      const newTotal = r.nResenas + added.length;
+      const newAvg = ((r.rating * r.nResenas) + added.reduce((s, x) => s + x.r, 0)) / newTotal;
+      return {
+        ...r,
+        rating: Math.round(newAvg * 10) / 10,
+        nResenas: newTotal,
+        resenas: [...added, ...r.resenas]
+      };
+    });
+  },
+  getById(id) { return this.getAll().find(r => r.id === id); },
+  add(rest) {
+    const custom = getLS(LS.custom, []);
+    custom.unshift({ ...rest, id: "c" + Date.now(), nResenas: 1 });
+    setLS(LS.custom, custom);
+  },
+  addReview(id, rev) {
+    const all = getLS(LS.reviews, {});
+    all[id] = all[id] || [];
+    all[id].unshift(rev);
+    setLS(LS.reviews, all);
+  }
+};
+
+/* ==========================================================================
+   4. MOTOR DE FILTRADO ESTRICTO (NO TRAE CUALQUIER COSA)
+   ========================================================================== */
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+const SINONIMOS = {
+  "Parrilla": ["parrilla", "asado", "carne", "bife", "choripan", "vacio", "entraña", "achuras", "parrillada", "pamplona"],
+  "Sushi": ["sushi", "rolls", "roll", "sashimi", "nikkei", "salmon", "salmón"],
+  "Pizzería": ["pizza", "pizzeria", "muzza", "fugazzeta", "napolitana", "masa madre", "faina"],
+  "Italiana": ["italiana", "pasta", "pastas", "sorrentinos", "ravioles", "risotto", "lasagna", "fideos", "fusilli"],
+  "Bodegón": ["bodegon", "milanesa", "milanga", "tortilla", "casero", "cantina", "empanadas", "picada"],
+  "Veggie": ["veggie", "vegano", "vegana", "vegetariano", "plant based", "organico", "hongos"],
+  "Saludable": ["saludable", "sano", "ensalada", "liviano", "fit"],
+  "Peruana": ["peruana", "ceviche", "lomo saltado", "pisco", "tiradito"],
+  "Mexicana": ["mexicana", "tacos", "burrito", "guacamole", "nachos", "margarita"],
+  "Hamburguesería": ["hamburguesa", "hamburguesas", "burger", "burgers"],
+  "Cervecería": ["cerveza", "birra", "cerveceria", "ipa", "pinta"],
+  "Café / Brunch": ["cafe", "café", "brunch", "desayuno", "merienda", "torta", "dulce", "croissant"],
+  "Árabe / Armenia": ["arabe", "armenia", "hummus", "keppe", "shawarma"],
+  "Española": ["española", "paella", "pintxos", "tapas", "rabas"],
+  "Mariscos": ["mariscos", "pescado", "rabas", "paella"],
+  "Autor": ["autor", "gourmet", "degustacion"],
+  "Francesa": ["francesa", "bistro"]
+};
+
+const agent = {
+  state: { barrio: "", tipo: "", precio: "", extra: "", keywords: [] },
+
+  reset() {
+    this.state = { barrio: "", tipo: "", precio: "", extra: "", keywords: [] };
+  },
+
+  analizarMensaje(texto) {
+    const t = norm(texto);
+    let detectoBarrio = "";
+    let detectoTipo = "";
+    let detectoPrecio = "";
+    let detectoExtra = "";
+
+    // 1. Detectar cualquiera de los 48 barrios de CABA
+    for (const b of BARRIOS_CABA) {
+      if (t.includes(norm(b))) {
+        detectoBarrio = b;
+        break;
+      }
+    }
+    if (!detectoBarrio && t.includes("abasto")) detectoBarrio = "Balvanera";
+    if (!detectoBarrio && (t.includes("centro") || t.includes("corrientes"))) detectoBarrio = "San Nicolás";
+
+    // 2. Detectar tipo de cocina
+    for (const [canon, lista] of Object.entries(SINONIMOS)) {
+      if (lista.some(pal => new RegExp(`\\b${norm(pal)}\\b`).test(t))) {
+        detectoTipo = canon;
+        break;
+      }
+    }
+
+    // 3. Detectar precio
+    if (/\$\$\$|caro|lujo|premium|elegante/.test(t)) detectoPrecio = "$$$";
+    else if (/\$\$|intermedio|moderado|no muy car/.test(t)) detectoPrecio = "$$";
+    else if (/(^|\s)\$(\s|$)|barato|barata|economico|economica|accesible/.test(t)) detectoPrecio = "$";
+
+    // 4. Detectar extras
+    if (/terraza|patio|aire libre|vereda/.test(t)) detectoExtra = "terraza";
+    else if (/vino|malbec|cava/.test(t)) detectoExtra = "vino";
+    else if (/veggie|vegano|vegetariano/.test(t)) detectoExtra = "veggie";
+    else if (/perro|mascota|pet/.test(t)) detectoExtra = "pet friendly";
+    else if (/delivery|envio/.test(t)) detectoExtra = "delivery";
+
+    // Si el usuario escribe una consulta nueva con barrio o cocina nueva, reemplazamos para no mezclar con búsquedas previas
+    if (detectoBarrio) this.state.barrio = detectoBarrio;
+    if (detectoTipo) {
+      if (this.state.tipo && this.state.tipo !== detectoTipo && !detectoBarrio) {
+        this.state.barrio = "";
+      }
+      this.state.tipo = detectoTipo;
+    }
+    if (detectoPrecio) this.state.precio = detectoPrecio;
+    if (detectoExtra) this.state.extra = detectoExtra;
+
+    const stop = new Set(["quiero","busco","comer","cenar","almorzar","algo","barato","caro","rico","bueno","buena","mejor","mejores","restaurante","restaurantes","lugar","lugares","caba","buenos","aires","para","con","sin","una","uno","unos","unas","que","tenga","donde","ir","hoy","noche","recomenda","recomendame"]);
+    const kws = t.split(/[^a-zñ]+/).filter(w => w.length >= 4 && !stop.has(w) && w !== norm(detectoBarrio));
+    this.state.keywords = [...new Set(kws)].slice(0, 6);
+
+    return { detectoBarrio, detectoTipo, detectoPrecio, detectoExtra };
+  },
+
+  buscarExacto() {
+    const all = DB.getAll();
+    const s = this.state;
+
+    // Filtrado estricto: SOLO devuelve lugares que coincidan con lo pedido
+    let filtrados = all.filter(r => {
+      if (s.barrio && norm(r.barrio) !== norm(s.barrio)) return false;
+      if (s.tipo && !r.tipos.some(tp => norm(tp).includes(norm(s.tipo)) || norm(s.tipo).includes(norm(tp)))) return false;
+      if (s.precio && r.precio !== s.precio) return false;
+      if (s.extra && !(r.extras || []).some(ex => norm(ex).includes(norm(s.extra)))) return false;
+      return true;
+    });
+
+    // Si no hubo filtro estructurado pero escribió palabras sueltas (ej: "provoleta", "fugazzeta", "ping pong")
+    if (!s.barrio && !s.tipo && !s.precio && !s.extra && s.keywords.length) {
+      filtrados = all.filter(r => {
+        const blob = norm(`${r.nombre} ${r.descripcion} ${r.keywords.join(" ")} ${r.resenas.map(x => x.t).join(" ")}`);
+        return s.keywords.some(k => blob.includes(k));
+      });
+    }
+
+    return filtrados.map(r => {
+      let score = r.rating * 10;
+      const hits = [];
+      const blob = norm(`${r.nombre} ${r.tipos.join(" ")} ${r.descripcion} ${r.keywords.join(" ")} ${r.resenas.map(x => x.t).join(" ")}`);
+      s.keywords.forEach(k => {
+        if (blob.includes(k)) {
+          score += 12;
+          hits.push(k);
+        }
+      });
+      return { ...r, score: Math.round(score), hits: [...new Set(hits)] };
+    }).sort((a, b) => b.score - a.score);
+  }
+};
+
+/* ==========================================================================
+   5. CONTROLADOR DE INTERFAZ + CONEXIÓN CON CLAUDE (/api/chat)
+   ========================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window._tToast);
+  window._tToast = setTimeout(() => t.style.display = "none", 2600);
+}
+
+function resaltar(texto, keys) {
+  let out = esc(texto);
+  (keys || []).forEach(k => {
+    if (!k || k.length < 3) return;
+    try { out = out.replace(new RegExp(`(${k})`, "gi"), "<mark>$1</mark>"); } catch {}
+  });
+  return out;
+}
+
+// Navegación entre pestañas
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    $("view-" + btn.dataset.view).classList.add("active");
+    if (btn.dataset.view === "explorar") renderExplorar();
+    if (btn.dataset.view === "favs") renderFavs();
+  };
+});
+
+// Poblar selects con los 48 barrios de CABA y cocinas
+function initSelects() {
+  const barriosOpts = BARRIOS_CABA.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+  $("selBarrio").innerHTML = `<option value="">📍 Todos los barrios (48)</option>` + barriosOpts;
+  $("expBarrio").innerHTML = `<option value="">📍 Todos los barrios (48)</option>` + barriosOpts;
+  $("aBarrio").innerHTML = barriosOpts;
+
+  const cocinas = Object.keys(SINONIMOS).sort();
+  const cocinasOpts = cocinas.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("selTipo").innerHTML = `<option value="">🍽️ Todas las cocinas</option>` + cocinasOpts;
+  $("expTipo").innerHTML = `<option value="">🍽️ Todas las cocinas</option>` + cocinasOpts;
+  $("totalLocalesBadge").textContent = DB.getAll().length;
+}
+
+function syncSelectsFromAgent() {
+  $("selBarrio").value = agent.state.barrio || "";
+  $("selTipo").value = agent.state.tipo || "";
+  $("selPrecio").value = agent.state.precio || "";
+  $("selExtra").value = agent.state.extra || "";
+}
+
+function aplicarSelects() {
+  agent.state.barrio = $("selBarrio").value;
+  agent.state.tipo = $("selTipo").value;
+  agent.state.precio = $("selPrecio").value;
+  agent.state.extra = $("selExtra").value;
+  mostrarResultadosLocales(false);
+}
+
+// Chat
+function addMsg(html, who = "bot", quicks = []) {
+  const box = $("messages");
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.innerHTML = html;
+  box.appendChild(div);
+
+  if (quicks.length) {
+    const qDiv = document.createElement("div");
+    qDiv.className = "quick";
+    quicks.forEach(txt => {
+      const b = document.createElement("button");
+      b.textContent = txt;
+      b.onclick = () => {
+        $("chatInput").value = txt;
+        enviarChat();
+      };
+      qDiv.appendChild(b);
+    });
+    box.appendChild(qDiv);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function inicioChat() {
+  $("messages").innerHTML = "";
+  const u = Auth.current();
+  const saludo = u ? `¡Hola <b>${esc(u.nombre)}</b>! 👋` : "¡Hola! 👋";
+  addMsg(
+    `${saludo} Soy <b>SaborIA</b>, tu agente gastronómico de <b>CABA</b>.<br><br>
+    Decime en qué barrio estás (tengo los <b>48 barrios</b> cargados), qué tenés ganas de comer o cuánto querés gastar, y te recomiendo los <b>3 mejores restaurantes</b> con fotos reales y reseñas.`,
+    "bot",
+    [
+      "Parrilla jugosa en Palermo",
+      "Pizza barata en Boedo",
+      "Sushi fresco en Belgrano",
+      "Veggie con terraza en San Telmo",
+      "Bodegón abundante en Caballito"
+    ]
+  );
+}
+
+async function enviarChat() {
+  const inp = $("chatInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = "";
+  addMsg(esc(txt), "user");
+
+  const low = norm(txt);
+  if (low === "reiniciar" || low === "limpiar" || low === "nueva charla") {
+    reiniciarChat();
+    return;
+  }
+
+  if (low.includes("mas barato") || low.includes("más barato")) {
+    agent.state.precio = "$";
+  } else {
+    agent.analizarMensaje(txt);
+  }
+  syncSelectsFromAgent();
+
+  // Pre-filtramos candidatos relevantes para pasarle a la IA solo lo pertinente (evita que invente o traiga cualquier cosa)
+  const candidatos = agent.buscarExacto();
+  const listaParaIA = candidatos.length ? candidatos.slice(0, 15) : DB.getAll().slice(0, 25);
+
+  const box = $("messages");
+  const loadingDiv = document.createElement("div");
+  loadingDiv.className = "msg bot";
+  loadingDiv.innerHTML = "⏳ <i>Analizando reseñas y opciones con IA...</i>";
+  box.appendChild(loadingDiv);
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mensaje: txt,
+        restaurantes: listaParaIA
+      })
+    });
+    const data = await resp.json();
+    loadingDiv.remove();
+
+    if (!data.ok) throw new Error(data.error || "Error en /api/chat");
+
+    let reply = data.reply || "";
+    let ids = [];
+    const match = reply.match(/IDS_RECOMENDADOS:\s*([a-zA-Z0-9, _-]+)/i);
+    if (match) {
+      ids = match[1].split(",").map(s => s.trim()).filter(Boolean);
+      reply = reply.replace(match[0], "").trim();
+    }
+
+    addMsg(esc(reply).replace(/\n/g, "<br>"), "bot", ["Más barato", "Con terraza", "Reiniciar"]);
+
+    const elegidos = ids.map(id => DB.getById(id)).filter(Boolean);
+    if (elegidos.length) {
+      $("resCount").textContent = `${elegidos.length} recomendado${elegidos.length > 1 ? "s" : ""} por IA`;
+      $("results").innerHTML = elegidos.map((r, idx) => renderCardResultado(r, idx)).join("");
+    } else {
+      mostrarResultadosLocales(false);
+    }
+  } catch (err) {
+    loadingDiv.remove();
+    mostrarResultadosLocales(true);
+  }
+}
+
+function mostrarResultadosLocales(responderEnChat = false) {
+  const lista = agent.buscarExacto();
+  const s = agent.state;
+  const top3 = lista.slice(0, 3);
+  const resBox = $("results");
+
+  if (!lista.length) {
+    const desc = [s.tipo, s.barrio ? `en ${s.barrio}` : "", s.precio, s.extra].filter(Boolean).join(" · ");
+    resBox.innerHTML = `
+      <div class="empty">
+        😕 No encontré lugares exactos para <b>${esc(desc || "esa búsqueda")}</b>.<br><br>
+        <button class="btn acc" onclick="quitarFiltroBarrio()">Buscar ${esc(s.tipo || "opciones")} en otros barrios de CABA</button>
+      </div>`;
+    $("resCount").textContent = "0 coincidencias exactas";
+    if (responderEnChat) {
+      addMsg(
+        `No encontré coincidencias exactas para <b>${esc(desc || "tu pedido")}</b>. ¿Querés que busque en otros barrios de CABA?`,
+        "bot",
+        ["Buscar en toda CABA", "Reiniciar"]
+      );
+    }
+    return;
+  }
+
+  $("resCount").textContent = `${lista.length} encontrado${lista.length > 1 ? "s" : ""}`;
+  resBox.innerHTML = top3.map((r, idx) => renderCardResultado(r, idx)).join("");
+
+  if (responderEnChat) {
+    const nombres = top3.map((r, i) => `<b>${i + 1}. ${esc(r.nombre)}</b> (${esc(r.barrio)} · ${r.precio})`).join("<br>");
+    addMsg(
+      `🎯 Elegí estos <b>${top3.length} lugares</b> según tu pedido:<br><br>${nombres}`,
+      "bot",
+      ["Más barato", "Con terraza", "Reiniciar"]
+    );
+  }
+}
+
+function quitarFiltroBarrio() {
+  agent.state.barrio = "";
+  syncSelectsFromAgent();
+  mostrarResultadosLocales(true);
+}
+
+function reiniciarChat() {
+  agent.reset();
+  syncSelectsFromAgent();
+  $("resCount").textContent = `${DB.getAll().length} locales disponibles`;
+  $("results").innerHTML = `<div class="empty">💬 <b>Escribile al agente a la izquierda</b><br><br>Te analiza las reseñas y te devuelve las <b>3 mejores opciones</b> con fotos reales del lugar y explicación detallada.</div>`;
+  inicioChat();
+}
+
+function renderCardResultado(r, idx) {
+  const medallas = ["🥇 #1 Recomendado", "🥈 #2 Opción", "🥉 #3 Opción"];
+  const favs = Auth.getFavs();
+  const isFav = favs.includes(r.id);
+  const why = r.hits?.length
+    ? `Coincide con <b>${esc(r.hits.join(", "))}</b> en las reseñas.`
+    : `Destacado en <b>${esc(r.barrio)}</b> con calificación ★ ${r.rating}.`;
+
+  return `
+    <div class="res-card">
+      <div class="res-img-wrap">
+        <img src="${esc(r.foto || FOTOS.bodegon)}" alt="${esc(r.nombre)}" loading="lazy">
+        <div class="medal-badge">${medallas[idx] || "⭐ Top"}</div>
+        <button class="fav-btn" onclick="toggleFav('${r.id}')" title="Guardar favorito">${isFav ? "❤️" : "🤍"}</button>
+      </div>
+      <div class="res-body">
+        <div class="row" style="justify-content:space-between">
+          <h3 style="margin:0;font-size:17px">${esc(r.nombre)}</h3>
+          <span class="stars">★ ${r.rating} <span class="mut">(${r.nResenas})</span></span>
+        </div>
+        <div class="meta">
+          <span class="tag">📍 ${esc(r.barrio)}</span>
+          <span class="tag">${esc(r.tipos.join(" · "))}</span>
+          <span class="tag">${r.precio} · ~$${(r.promedio || 0).toLocaleString("es-AR")}</span>
+        </div>
+        <div class="why">✨ ${why}</div>
+        ${r.resenas.slice(0, 2).map(rev => `<div class="rev">“${resaltar(rev.t, r.hits)}” — <b>${esc(rev.a)} ★${rev.r}</b></div>`).join("")}
+        <div class="btns">
+          <button class="btn primary" onclick="abrirDetalle('${r.id}')">📸 Ver fotos y reseñas</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Explorar todos
+function renderExplorar() {
+  const q = norm($("qExp").value);
+  const b = $("expBarrio").value;
+  const tp = $("expTipo").value;
+  const sort = $("expSort").value;
+
+  let lista = DB.getAll().filter(r => {
+    if (b && r.barrio !== b) return false;
+    if (tp && !r.tipos.some(x => norm(x).includes(norm(tp)))) return false;
+    if (q) {
+      const blob = norm(`${r.nombre} ${r.barrio} ${r.tipos.join(" ")} ${r.descripcion} ${r.keywords.join(" ")}`);
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sort === "rating") lista.sort((a, b) => b.rating - a.rating);
+  else if (sort === "barato") lista.sort((a, b) => (a.promedio || 0) - (b.promedio || 0));
+  else if (sort === "resenas") lista.sort((a, b) => b.nResenas - a.nResenas);
+
+  $("expCount").textContent = `Mostrando ${lista.length} de ${DB.getAll().length} restaurantes en CABA`;
+  $("gridExplorar").innerHTML = lista.length
+    ? lista.map((r, i) => renderCardResultado(r, i)).join("")
+    : `<div class="empty">No hay restaurantes con esos filtros.</div>`;
+}
+
+// Favoritos
+function toggleFav(id) {
+  Auth.toggleFav(id);
+  updateFavCount();
+  if ($("results").querySelector(".res-card")) mostrarResultadosLocales(false);
+  if ($("view-explorar").classList.contains("active")) renderExplorar();
+  if ($("view-favs").classList.contains("active")) renderFavs();
+  toast("❤️ Favoritos actualizados");
+}
+
+function updateFavCount() {
+  const n = Auth.getFavs().length;
+  $("favCount").textContent = n ? `(${n})` : "";
+}
+
+function renderFavs() {
+  const u = Auth.current();
+  $("favSub").textContent = u ? `Guardados en la cuenta de ${u.nombre}` : "Iniciá sesión para guardar tus favoritos en tu cuenta.";
+  const favs = Auth.getFavs().map(id => DB.getById(id)).filter(Boolean);
+  $("gridFavs").innerHTML = favs.length
+    ? favs.map((r, i) => renderCardResultado(r, i)).join("")
+    : `<div class="empty">Todavía no guardaste ningún restaurante. Tocá el 🤍 en cualquier tarjeta.</div>`;
+}
+
+// Modal Detalle con foto grande y reseñas
+function abrirDetalle(id) {
+  const r = DB.getById(id);
+  if (!r) return;
+
+  $("detalleBox").innerHTML = `
+    <div style="position:relative;height:250px;border-radius:14px;overflow:hidden;margin-bottom:14px">
+      <img src="${esc(r.foto || FOTOS.bodegon)}" alt="${esc(r.nombre)}" style="width:100%;height:100%;object-fit:cover">
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h2 style="margin:0">${esc(r.nombre)}</h2>
+        <div class="mut">📍 ${esc(r.direccion || r.barrio)} · Barrio: <b>${esc(r.barrio)}</b></div>
+      </div>
+      <div class="stars" style="font-size:18px">★ ${r.rating} <span class="mut">(${r.nResenas})</span></div>
+    </div>
+    <div class="meta" style="margin:10px 0">
+      <span class="tag">${esc(r.tipos.join(" · "))}</span>
+      <span class="tag">${r.precio} · Ticket promedio ~$${(r.promedio || 0).toLocaleString("es-AR")}</span>
+      ${(r.extras || []).map(e => `<span class="tag">✓ ${esc(e)}</span>`).join("")}
+    </div>
+    <p style="line-height:1.55">${esc(r.descripcion)}</p>
+
+    <h4>💬 Reseñas de clientes (${r.resenas.length})</h4>
+    ${r.resenas.map(x => `<div class="rev">“${esc(x.t)}” — <b>${esc(x.a)} ★${x.r}</b></div>`).join("")}
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <strong>✍️ Dejá tu reseña</strong>
+      <div class="row" style="margin-top:8px">
+        <select id="newRevStars" style="width:120px">
+          <option value="5">★★★★★ 5</option>
+          <option value="4">★★★★ 4</option>
+          <option value="3">★★★ 3</option>
+        </select>
+        <input id="newRevTxt" placeholder="Contá qué pediste y qué te pareció..." style="flex:1">
+        <button class="btn acc" onclick="publicarResena('${r.id}')">Publicar</button>
+      </div>
+    </div>
+
+    <div class="btns" style="margin-top:16px;justify-content:flex-end">
+      <button class="btn primary" onclick="cerrarModales()">Cerrar</button>
+    </div>
+  `;
+  $("modalDetalle").classList.add("open");
+}
+
+function publicarResena(id) {
+  const txt = $("newRevTxt").value.trim();
+  if (!txt) { toast("Escribí tu comentario primero"); return; }
+  const u = Auth.current();
+  DB.addReview(id, {
+    t: txt,
+    a: u ? u.nombre : "Usuario invitado",
+    r: parseInt($("newRevStars").value, 10)
+  });
+  toast("✅ Reseña publicada");
+  abrirDetalle(id);
+}
+
+// Agregar restaurante
+function agregarRest() {
+  const nombre = $("aNombre").value.trim();
+  const barrio = $("aBarrio").value;
+  const tiposStr = $("aTipos").value.trim();
+  if (!nombre || !tiposStr) {
+    toast("Completá al menos el nombre y el tipo de cocina");
+    return;
+  }
+  const tipos = tiposStr.split(",").map(s => s.trim()).filter(Boolean);
+  const foto = $("aFoto").value.trim() || FOTOS.bodegon;
+  const revTxt = $("aRev").value.trim() || "Excelente atención y muy buena comida.";
+
+  DB.add({
+    nombre,
+    barrio,
+    tipos,
+    precio: $("aPrecio").value,
+    promedio: parseInt($("aProm").value, 10) || 9500,
+    rating: 4.6,
+    direccion: $("aDir").value.trim() || `${barrio}, CABA`,
+    foto,
+    descripcion: $("aDesc").value.trim() || `Propuesta gastronómica en ${barrio}.`,
+    extras: [],
+    keywords: [...tipos.map(norm), norm(barrio)],
+    resenas: [{ t: revTxt, a: Auth.current()?.nombre || "Admin", r: 5 }]
+  });
+
+  ["aNombre", "aTipos", "aProm", "aDir", "aFoto", "aDesc", "aRev"].forEach(id => $(id).value = "");
+  $("totalLocalesBadge").textContent = DB.getAll().length;
+  toast(`✅ ${nombre} agregado en ${barrio}`);
+}
+
+// Autenticación (Iniciar sesión / Registrarse)
+function renderUserBox() {
+  const u = Auth.current();
+  const box = $("userArea");
+  if (!u) {
+    box.innerHTML = `
+      <button class="btn" onclick="abrirAuth('login')">Iniciar sesión</button>
+      <button class="btn acc" onclick="abrirAuth('reg')">Registrarse</button>
+    `;
+  } else {
+    box.innerHTML = `
+      <div class="user-pill">
+        <div class="avatar">${esc(u.nombre[0].toUpperCase())}</div>
+        <span>${esc(u.nombre)}</span>
+        <button class="btn" style="padding:3px 9px;font-size:12px" onclick="cerrarSesion()">Salir</button>
+      </div>
+    `;
+  }
+  updateFavCount();
+}
+
+function abrirAuth(tab) {
+  switchAuthTab(tab);
+  $("modalAuth").classList.add("open");
+}
+
+function switchAuthTab(tab) {
+  $("tabLogin").classList.toggle("active", tab === "login");
+  $("tabReg").classList.toggle("active", tab === "reg");
+  $("formLogin").style.display = tab === "login" ? "grid" : "none";
+  $("formReg").style.display = tab === "reg" ? "grid" : "none";
+}
+
+function hacerRegistro() {
+  const nombre = $("rNombre").value.trim();
+  const email = $("rEmail").value.trim();
+  const pass = $("rPass").value;
+  if (!nombre || !email.includes("@") || pass.length < 4) {
+    toast("Completá nombre, correo válido y contraseña (mín. 4 caracteres)");
+    return;
+  }
+  try {
+    Auth.register(nombre, email, pass);
+    cerrarModales();
+    renderUserBox();
+    inicioChat();
+    toast(`🎉 ¡Bienvenido/a, ${nombre}!`);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function hacerLogin() {
+  const email = $("lEmail").value.trim();
+  const pass = $("lPass").value;
+  try {
+    const u = Auth.login(email, pass);
+    cerrarModales();
+    renderUserBox();
+    inicioChat();
+    toast(`👋 ¡Hola de nuevo, ${u.nombre}!`);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function cerrarSesion() {
+  Auth.logout();
+  renderUserBox();
+  inicioChat();
+  toast("Sesión cerrada");
+}
+
+function cerrarModales() {
+  $("modalDetalle").classList.remove("open");
+  $("modalAuth").classList.remove("open");
+}
+
+// Inicialización
+initSelects();
+renderUserBox();
+inicioChat();
+</script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
 </body>
 </html>
