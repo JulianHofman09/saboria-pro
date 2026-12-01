@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SaborIA Pro — Agente de restaurantes</title>
+<style>:root{
+  --bg:#0e0e12; --card:#18181f; --card2:#202029; --line:rgba(255,255,255,.09);
+  --acc:#ff5a3c; --acc2:#ffb627; --txt:#f5f1ea; --mut:#b3aca1;
+  --ok:#2ecc71; --r:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 500px at 15% -10%,#ff5a3c22,transparent),radial-gradient(900px 500px at 90% 0%,#ffb6271a,transparent),var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}
+.logo-badge{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:22px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:#ffffff0d;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:9px 15px;font-size:13.5px;font-weight:700;cursor:pointer}
+nav button.active{background:var(--txt);color:#111;border-color:var(--txt)}
+.hero h1{font-size:clamp(28px,4.4vw,46px);letter-spacing:-1px;margin:14px 0 6px}
+.hero h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);max-width:760px;line-height:1.6}
+.view{display:none;margin-top:16px}.view.active{display:block}
+.grid2{display:grid;grid-template-columns:390px 1fr;gap:16px}
+@media(max-width:950px){.grid2{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#1c1c24,#141419);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card h3{margin:0 0 4px}.mut{color:var(--mut);font-size:13.5px}
+.chat{display:flex;flex-direction:column;height:620px;overflow:hidden;padding:0}
+.chat-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+#messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:11px 13px;border-radius:15px;font-size:14.3px;line-height:1.55}
+.bot{background:#26262f;border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+.user{background:linear-gradient(135deg,var(--acc),#ff7a5c);align-self:flex-end;border-bottom-right-radius:6px;font-weight:500}
+.quick{display:flex;flex-wrap:wrap;gap:7px}
+.quick button{background:#ffffff12;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:7px 12px;font-size:12.8px;cursor:pointer}
+.quick button:hover{background:var(--acc);border-color:var(--acc)}
+.chat-in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#121217}
+.chat-in input{flex:1;background:#0c0c11;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--txt);outline:none}
+.chat-in button{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:800;border-radius:12px;padding:0 18px;cursor:pointer;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#ffffff08;padding:7px 12px;border-radius:999px;font-size:12.8px;cursor:pointer}
+.chip.on{background:var(--txt);color:#111;font-weight:800}
+.f-group{margin:12px 0}.f-group strong{font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut)}
+.res-card{background:linear-gradient(180deg,var(--card2),#191922);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;grid-template-columns:92px 1fr;gap:14px;margin-bottom:12px}
+@media(max-width:560px){.res-card{grid-template-columns:1fr}}
+.emoji{width:92px;height:92px;border-radius:16px;background:#ffffff0c;display:grid;place-items:center;font-size:50px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;color:var(--mut);font-size:12.5px}
+.tag{background:#ffffff10;border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+.stars{color:var(--acc2);font-weight:800}
+.why{background:#2ecc7112;border:1px solid #2ecc7133;border-radius:12px;padding:9px 11px;font-size:13.5px;margin:8px 0}
+.rev{font-size:13px;color:#d8d3c8;background:#00000030;border-left:3px solid var(--acc);padding:7px 11px;border-radius:0 10px 10px 0;margin:6px 0;font-style:italic}
+.rev b,.why b{color:var(--acc2);font-style:normal}
+.btn{border-radius:11px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#ffffff10;color:var(--txt);text-decoration:none;display:inline-block}
+.btn.primary{background:var(--txt);color:#111;border-color:var(--txt)}
+.btn.acc{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.gridCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:#0c0c11;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);font-size:14px;outline:none}
+label{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:18px;z-index:50}
+#modal.open{display:grid}
+.modal-box{max-width:720px;width:100%;max-height:88vh;overflow:auto;background:#1b1b23;border:1px solid var(--line);border-radius:22px;padding:22px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#111;border:1px solid var(--line);padding:11px 18px;border-radius:999px;display:none;z-index:60}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi b{font-size:22px}
+.empty{border:1.5px dashed #ffffff25;border-radius:18px;padding:28px;text-align:center;color:var(--mut)}
+footer{margin-top:26px;color:var(--mut);font-size:13px;text-align:center}
+mark{background:#ffb62755;border-radius:4px;padding:0 3px;color:inherit}
+.fav{cursor:pointer;border:1px solid var(--line);background:#ffffff0d;border-radius:999px;padding:6px 11px;font-size:13px}
+.fav.on{background:#ff3b5c22;border-color:#ff3b5c66}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff5a3c">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="logo-badge">🍷</div> SaborIA <span style="font-size:12px;background:#ffffff14;border:1px solid rgba(255,255,255,.1);padding:4px 10px;border-radius:999px;font-weight:600">PRO · v2</span></div>
+  <nav>
+    <button data-view="chat" class="active">💬 Agente</button>
+    <button data-view="explorar">🔎 Explorar</button>
+    <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
+    <button data-view="hist">📊 Historial</button>
+    <button data-view="cerca">📍 Cerca</button>
+    <button data-view="ruleta">🎰 Ruleta</button>
+    <button data-view="admin">⚙️ Admin / DB</button>
+  </nav>
+  <div class="row" id="userBox" style="margin-top:8px"></div>
+</header>
+
+<div class="hero">
+<h1>Decidí <span>a qué restaurante ir</span> en 30 segundos.</h1>
+<p>Charlá con el agente: filtra por <b>barrio, cocina, precio, rating, ambiente y extras</b>, lee reseñas por <b>palabras clave</b> y te devuelve <b>3 ganadores explicados</b>. Guardá favoritos, dejá reseñas, administrá la base y exportala.</p>
+</div>
+
+<!-- AGENTE -->
+<section id="view-chat" class="view active">
+<div class="grid2">
+  <div class="card chat">
+    <div class="chat-head"><div class="dot"></div><div><b>SaborIA · Agente</b><div class="mut" id="agentStatus">Pregunta paso a paso · entiende texto libre</div></div></div>
+    <div id="messages"></div>
+    <div class="chat-in">
+      <input id="input" placeholder="Ej: sushi fresco en Palermo hasta 10000, terraza…" onkeydown="if(event.key==='Enter')enviarChat()">
+      <button onclick="enviarChat()">➤</button>
+    </div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:12px">
+      <h3>🎛️ Filtros del agente</h3><div class="mut">Tocá chips o escribí en el chat. Todo sincronizado.</div>
+      <div class="f-group"><strong>Barrio</strong><div class="chips" id="cBarrio"></div></div>
+      <div class="f-group"><strong>Cocina</strong><div class="chips" id="cTipo"></div></div>
+      <div class="f-group"><strong>Precio</strong><div class="chips" id="cPrecio"></div></div>
+      <div class="f-group"><strong>Ambiente</strong><div class="chips" id="cAmb"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn acc" onclick="verTop(true)">✨ Ver mis 3 recomendados</button>
+        <button class="btn" onclick="reiniciarChat()">↺ Reiniciar</button>
+        <span class="mut" id="resCount"></span>
+      </div>
+      <div class="mut" id="perfilTxt" style="margin-top:8px"></div>
+    </div>
+    <div id="results"><div class="empty">👋 Empezá la charla. El agente te guía en 4 pasos y acá aparecen tus <b>3 ganadores</b> con explicación y reseñas.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- EXPLORAR -->
+<section id="view-explorar" class="view">
+<div class="card">
+  <div class="row">
+    <input id="q" placeholder="🔎 Buscar: nombre, plato, palabra clave…" style="flex:1;min-width:200px" oninput="renderTodos()">
+    <select id="sort" onchange="renderTodos()">
+      <option value="score">Orden: Relevancia</option>
+      <option value="rating">Orden: Mejor rating</option>
+      <option value="barato">Orden: Más barato</option>
+      <option value="resenas">Orden: Más reseñas</option>
+    </select>
+    <label>★ mín <select id="rmin" onchange="renderTodos()"><option value="0">Todas</option><option value="4">4.0+</option><option value="4.4">4.4+</option><option value="4.6">4.6+</option></select></label>
+  </div>
+  <div class="f-group"><strong>Barrios (multi)</strong><div class="chips" id="eBarrio"></div></div>
+  <div class="f-group"><strong>Cocinas (multi)</strong><div class="chips" id="eTipo"></div></div>
+  <div class="f-group"><strong>Precio</strong><div class="chips" id="ePrecio"></div></div>
+  <div class="f-group"><strong>Extras</strong><div class="chips" id="eExtra"></div></div>
+  <div class="mut" id="todosCount"></div>
+</div>
+<div style="height:12px"></div>
+<div class="gridCards" id="gridTodos"></div>
+</section>
+
+<!-- CERCA -->
+<section id="view-cerca" class="view">
+<div class="card"><h3>📍 Cerca de mí</h3><div class="mut">Usa tu GPS + distancia + ruta en Google Maps. En producción: Google Places API.</div>
+<div class="btns"><button class="btn acc" onclick="cercaDeMi()">📡 Buscar cerca mío</button></div></div>
+<div style="height:12px"></div><div class="gridCards" id="cercaBox"></div>
+</section>
+
+<!-- RULETA -->
+<section id="view-ruleta" class="view">
+<div class="card" style="text-align:center"><h3>🎰 Ruleta foodie</h3><div class="mut">¿No te decidís? Que el azar elija.</div>
+<div class="btns" style="justify-content:center"><button class="btn acc" onclick="ruleta()">🎲 Girar ruleta</button></div>
+<div id="ruletaBox" style="margin-top:12px"></div></div>
+<div class="card" style="margin-top:12px"><h3>☁️ Nube de palabras clave (de reseñas)</h3><div class="mut">Tocá una para buscar.</div><div class="chips" id="nube"></div></div>
+</section>
+
+<!-- FAVS -->
+<section id="view-favs" class="view">
+<div class="card"><h3>❤️ Tus favoritos</h3><div class="mut">Se guardan en tu navegador (localStorage). En el futuro: cuenta + nube.</div></div>
+<div style="height:12px"></div><div class="gridCards" id="gridFavs"></div>
+</section>
+
+<!-- HISTORIAL -->
+<section id="view-hist" class="view">
+<div class="kpi" id="kpis"></div>
+<div class="card"><h3>📊 Historial de consultas</h3><div class="mut">Cada recomendación del agente queda registrada.</div>
+<div class="btns"><button class="btn" onclick="limpiarHist()">Borrar historial</button></div>
+<div id="histList" style="margin-top:10px"></div></div>
+</section>
+
+<!-- ADMIN -->
+<section id="view-admin" class="view">
+<div class="grid2">
+<div class="card">
+<h3>➕ Agregar restaurante</h3><div class="mut">Se guarda en tu DB local y entra al agente al instante.</div>
+<div style="display:grid;gap:8px;margin-top:10px">
+<input id="aNombre" placeholder="Nombre *"><div class="row"><input id="aBarrio" placeholder="Barrio *"><input id="aTipos" placeholder="Tipos (coma: Sushi, Peruana) *"></div>
+<div class="row"><select id="aPrecio"><option value="$">$ económico</option><option value="$$" selected>$$ medio</option><option value="$$$">$$$ premium</option></select><input id="aProm" type="number" placeholder="Ticket prom. ej 9000"><input id="aRating" type="number" step="0.1" min="1" max="5" placeholder="Rating 4.5"></div>
+<input id="aDir" placeholder="Dirección"><input id="aDesc" placeholder="Descripción corta">
+<input id="aAmb" placeholder="Ambientes (coma: romántico, familiar)"><input id="aExt" placeholder="Extras (coma: terraza, veggie, delivery)">
+<input id="aKw" placeholder="Palabras clave (coma: crujiente, fresco)">
+<textarea id="aRev" placeholder="Reseñas (una por línea)"></textarea>
+<button class="btn acc" onclick="agregarRest()">Guardar en la base</button>
+</div></div>
+<div class="card">
+<h3>🗄️ Base de datos</h3><div class="mut" id="dbInfo"></div>
+<div class="card" id="apiBox" style="margin-bottom:12px"></div>
+<div class="btns"><button class="btn" onclick="exportar()">📥 Exportar JSON</button><button class="btn" onclick="document.getElementById('fileImp').click()">📤 Importar</button><input type="file" id="fileImp" hidden accept=".json" onchange="importar(event)"><button class="btn" onclick="resetDB()">🗑️ Borrar agregados</button></div>
+<div style="max-height:420px;overflow:auto;margin-top:10px"><table><thead><tr><th>Nombre</th><th>Barrio</th><th>★</th><th></th></tr></thead><tbody id="admTable"></tbody></table></div>
+<h3 style="margin-top:14px">🚀 Roadmap (para seguir creciendo)</h3>
+<div class="mut" style="line-height:1.7;font-size:13.5px">
+✔ Hecho: agente NLP + scoring + favs + historial + reviews + admin + export<br>
+→ Siguiente: backend (Node + SQLite/Postgres + API REST)<br>
+→ Login con Google + favs en la nube<br>
+→ API real de IA (OpenAI) para resumir reseñas<br>
+→ Google Maps Places API + fotos + distancia<br>
+→ PWA + notificaciones + modo “ruleta random”<br>
+→ Panel de merchants para cargar su local
+</div></div>
+</div>
+</section>
+
+<footer>SaborIA Pro · DB local versionada · Migrá a backend cuando quieras — todo el código está separado en <b>db.js / agent.js / app.js</b></footer>
+</div>
+
+<div id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+<script>/* ===== js/db.js ===== */
+/* ============================================================
+   SaborIA · Capa de Datos (DB)
+   - DB seed con 30 restaurantes de BA
+   - Persistencia: localStorage (custom + user reviews + favs + historial)
+   - Pensado para migrar a backend: todas las funciones son async-ready
+   - Futuro: reemplazar SEED por fetch('/api/restaurantes')
+   ============================================================ */
+
+const SEED = [
+{id:"r01",nombre:"Don Julio",barrio:"Palermo",zona:"Norte",tipos:["Parrilla"],precio:"$$$",promedio:18000,rating:4.9,nResenas:8421,direccion:"Guatemala 4691",horario:"12-16 / 19-00",tel:"+54 11 4832-6058",delivery:false,emoji:"🔥",descripcion:"Parrilla premium de fama mundial, carne de pastura y cava de vinos.",ambiente:["romántico","ocasión especial","turístico"],extras:["reserva","vino","lomo"],keywords:["bife de chorizo","jugoso","premium","malbec","ocasión especial","romántico"],resenas:[{t:"El bife de chorizo más jugoso de BA, malbec increíble. Ideal ocasión especial.",a:"Sofía M.",r:5,f:"2026-08"},{t:"Carne premium a punto perfecto, romántico aunque turístico. Reservar.",a:"Diego R.",r:5,f:"2026-09"}]},
+{id:"r02",nombre:"La Cabrera",barrio:"Palermo",zona:"Norte",tipos:["Parrilla"],precio:"$$",promedio:12000,rating:4.8,nResenas:6102,direccion:"Cabrera 5099",horario:"12-00",tel:"+54 11 4831-7002",delivery:true,emoji:"🥩",descripcion:"Ojo de bife y lomo con guarniciones abundantes.",ambiente:["romántico","familiar","con amigos"],extras:["vino","reserva"],keywords:["ojo de bife","jugoso","lomo","porciones generosas","vino"],resenas:[{t:"Ojo de bife jugoso con porciones generosas, gran vino.",a:"Martín P.",r:5,f:"2026-07"},{t:"Servicio atento, parrilla a punto, perfecto familiar.",a:"Luz A.",r:4,f:"2026-10"}]},
+{id:"r03",nombre:"Osaka",barrio:"Palermo",zona:"Norte",tipos:["Sushi","Nikkei","Peruana"],precio:"$$$",promedio:16000,rating:4.8,nResenas:3200,direccion:"Soler 5608",horario:"19-00",tel:"+54 11 4775-6964",delivery:false,emoji:"🐟",descripcion:"Nikkei de autor: tiraditos, rolls y pisco.",ambiente:["ocasión especial","moderno","romántico"],extras:["reserva","barra"],keywords:["tiradito","nikkei","fresco","picante","premium","salmón"],resenas:[{t:"Tiradito nikkei fresco con toque picante, experiencia premium.",a:"Valen T.",r:5,f:"2026-09"},{t:"Salmón fresquísimo, fusión perfecta para ocasión especial.",a:"Kenji S.",r:5,f:"2026-06"}]},
+{id:"r04",nombre:"SushiClub Palermo",barrio:"Palermo",zona:"Norte",tipos:["Sushi"],precio:"$$",promedio:9500,rating:4.5,nResenas:4100,direccion:"Alem 4280",horario:"12-23",tel:"+54 11 4777-1111",delivery:true,emoji:"🍣",descripcion:"Cadena de sushi fresco, ideal con amigos.",ambiente:["con amigos","moderno","informal"],extras:["delivery","barra"],keywords:["rolls crujientes","salmón","fresco","moderno","hot roll"],resenas:[{t:"Hot roll crujiente de salmón fresco, ideal con amigos.",a:"Cami L.",r:4,f:"2026-08"},{t:"Buena relación precio calidad, ambiente moderno.",a:"Nico B.",r:4,f:"2026-11"}]},
+{id:"r05",nombre:"Guerrín",barrio:"Centro",zona:"Centro",tipos:["Pizzería","Italiana"],precio:"$",promedio:5500,rating:4.6,nResenas:9800,direccion:"Av. Corrientes 1368",horario:"11-01",tel:"+54 11 4371-8141",delivery:true,emoji:"🍕",descripcion:"Templo de la muzza porteña desde 1932.",ambiente:["familiar","rápido","informal"],extras:["delivery","familiar"],keywords:["muzza","crujiente","económico","fugazza","porciones generosas"],resenas:[{t:"Muzza crujiente y económica, porciones generosas.",a:"Pablo G.",r:5,f:"2026-05"},{t:"Clásico familiar para ir rápido, bien argentino.",a:"Marta S.",r:4,f:"2026-09"}]},
+{id:"r06",nombre:"Picsa",barrio:"Palermo",zona:"Norte",tipos:["Pizzería","Italiana"],precio:"$",promedio:6000,rating:4.5,nResenas:2800,direccion:"Nicaragua 4890",horario:"18-00",tel:"+54 11 4833-2211",delivery:true,emoji:"🍕",descripcion:"Napolitana de masa madre, horno a leña.",ambiente:["moderno","informal","con amigos"],extras:["delivery","veggie"],keywords:["masa madre","crujiente","napolitana","económico","margarita"],resenas:[{t:"Masa madre crujiente estilo napolitana, moderna y económica.",a:"Flor H.",r:5,f:"2026-10"},{t:"La margarita crujiente es un gol.",a:"Tomi D.",r:4,f:"2026-11"}]},
+{id:"r07",nombre:"La Brigada",barrio:"San Telmo",zona:"Sur",tipos:["Parrilla"],precio:"$$",promedio:11000,rating:4.7,nResenas:5300,direccion:"Estados Unidos 465",horario:"12-23",tel:"+54 11 4361-4685",delivery:false,emoji:"⚽",descripcion:"Bodegón-parrilla futbolero, entraña famosa.",ambiente:["familiar","clásico","futbolero"],extras:["vino","familiar"],keywords:["provoleta","entraña","jugoso","tradicional","vino"],resenas:[{t:"Provoleta jugosa y entraña tradicional, familiar.",a:"Jorge C.",r:5,f:"2026-07"},{t:"Gran vino de la casa, domingo en familia.",a:"Ana K.",r:4,f:"2026-08"}]},
+{id:"r08",nombre:"El Desnivel",barrio:"San Telmo",zona:"Sur",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7000,rating:4.5,nResenas:4900,direccion:"Defensa 855",horario:"11-23",tel:"+54 11 4300-9080",delivery:false,emoji:"🥓",descripcion:"Bodegón económico con bife a caballo gigante.",ambiente:["familiar","económico","turístico"],extras:["económico"],keywords:["bife","económico","abundante","bondiola","casero"],resenas:[{t:"Abundante y económico, el bife a caballo es gigante.",a:"Rochi F.",r:4,f:"2026-06"},{t:"Casero, turístico pero auténtico.",a:"John D.",r:4,f:"2026-09"}]},
+{id:"r09",nombre:"Hierbabuena",barrio:"Recoleta",zona:"Norte",tipos:["Veggie","Saludable"],precio:"$$",promedio:8000,rating:4.4,nResenas:1900,direccion:"Av. Castex 4390",horario:"9-23",tel:"+54 11 4807-7700",delivery:true,emoji:"🌱",descripcion:"Veggie con terraza verde y bowls.",ambiente:["tranquilo","saludable","romántico"],extras:["terraza","veggie","sin gluten","pet friendly"],keywords:["vegano","saludable","fresco","terraza","sin gluten","bowls"],resenas:[{t:"Bowls veganos frescos y saludables, terraza tranquila.",a:"Juli N.",r:5,f:"2026-08"},{t:"Opciones sin gluten, todo fresco y liviano.",a:"Belu Q.",r:4,f:"2026-10"}]},
+{id:"r10",nombre:"Tanta",barrio:"Recoleta",zona:"Norte",tipos:["Peruana"],precio:"$$",promedio:10500,rating:4.5,nResenas:2600,direccion:"Esmeralda 938",horario:"12-23",tel:"+54 11 4328-2323",delivery:true,emoji:"🇵🇪",descripcion:"Cocina peruana de Gastón Acurio.",ambiente:["familiar","moderno"],extras:["delivery","pisco"],keywords:["ceviche","picante","lomo saltado","fresco","pisco"],resenas:[{t:"Ceviche fresco con picante justo, lomo saltado top.",a:"Lucía V.",r:5,f:"2026-09"},{t:"Pisco sour rico, familiar moderno.",a:"Andrés M.",r:4,f:"2026-07"}]},
+{id:"r11",nombre:"Roux",barrio:"Recoleta",zona:"Norte",tipos:["Francesa"],precio:"$$$",promedio:17000,rating:4.7,nResenas:1400,direccion:"Peña 2300",horario:"19-00",tel:"+54 11 4805-6794",delivery:false,emoji:"🦆",descripcion:"Bistró francés elegante, magret y vinos.",ambiente:["romántico","ocasión especial","tranquilo"],extras:["reserva","vino"],keywords:["magret","elegante","vino","romántico","ocasión especial"],resenas:[{t:"Magret elegante con gran vino, romántico y tranquilo.",a:"Clara B.",r:5,f:"2026-10"},{t:"Ocasión especial, servicio impecable.",a:"Fede Z.",r:5,f:"2026-08"}]},
+{id:"r12",nombre:"Fábrica de Tacos",barrio:"Belgrano",zona:"Norte",tipos:["Mexicana"],precio:"$",promedio:6000,rating:4.4,nResenas:3100,direccion:"Juramento 1666",horario:"12-00",tel:"+54 11 4788-9000",delivery:true,emoji:"🌮",descripcion:"Taquería divertida, margaritas y guaca.",ambiente:["con amigos","informal"],extras:["delivery","picante"],keywords:["tacos","picante","guacamole","margarita","económico"],resenas:[{t:"Tacos picantes con guacamole fresco y margarita económica.",a:"Santi O.",r:4,f:"2026-09"},{t:"Ideal con amigos, informal y divertido.",a:"Mica R.",r:4,f:"2026-11"}]},
+{id:"r13",nombre:"Las Pizarras",barrio:"Belgrano",zona:"Norte",tipos:["Argentina contemporánea"],precio:"$$",promedio:11500,rating:4.7,nResenas:2200,direccion:"Sucre 2294",horario:"19-00",tel:"+54 11 4786-5769",delivery:false,emoji:"🍷",descripcion:"Menú de pizarra estacional, íntimo.",ambiente:["romántico","tranquilo"],extras:["reserva","vino"],keywords:["pizarra","estacional","vino","tranquilo","romántico"],resenas:[{t:"Pizarra estacional, tranquilo y romántico, gran vino.",a:"Elena P.",r:5,f:"2026-08"},{t:"Platos creativos, ideal en pareja.",a:"Gonza L.",r:5,f:"2026-10"}]},
+{id:"r14",nombre:"Il Matterello",barrio:"La Boca",zona:"Sur",tipos:["Italiana"],precio:"$$",promedio:9000,rating:4.6,nResenas:2700,direccion:"Martín Rodríguez 378",horario:"12-23",tel:"+54 11 4307-0529",delivery:false,emoji:"🍝",descripcion:"Sorrentinos legendarios de La Boca.",ambiente:["familiar","clásico"],extras:["familiar","vino"],keywords:["sorrentinos","pasta casera","familiar","abundante","vino"],resenas:[{t:"Sorrentinos de pasta casera abundantes, familiar.",a:"Nonna E.",r:5,f:"2026-07"},{t:"Vino de la casa y pastas que abrazan.",a:"Hugo T.",r:4,f:"2026-09"}]},
+{id:"r15",nombre:"El Preferido",barrio:"Palermo",zona:"Norte",tipos:["Bodegón","Argentina contemporánea"],precio:"$$",promedio:10000,rating:4.6,nResenas:3500,direccion:"Borges 2108",horario:"12-00",tel:"+54 11 4774-6585",delivery:false,emoji:"🍝",descripcion:"Bodegón renovado: tortilla, milanga y vermouth.",ambiente:["romántico","clásico","moderno"],extras:["vermouth","vino"],keywords:["milanga","tortilla","vermouth","clásico","romántico"],resenas:[{t:"Tortilla y milanga clásicas, vermouth y vino.",a:"Ivo S.",r:5,f:"2026-10"},{t:"Bodegón renovado, clásico porteño hermoso.",a:"Delfi C.",r:4,f:"2026-08"}]},
+{id:"r16",nombre:"La Cervecería",barrio:"Belgrano",zona:"Norte",tipos:["Cervecería","Hamburguesería"],precio:"$",promedio:6500,rating:4.3,nResenas:1800,direccion:"Juramento 2600",horario:"17-01",tel:"+54 11 4789-1122",delivery:true,emoji:"🍺",descripcion:"Birra artesanal y burgers con terraza.",ambiente:["con amigos","informal"],extras:["terraza","delivery","pet friendly"],keywords:["birra","hamburguesa crujiente","terraza","económico","con amigos"],resenas:[{t:"Birra y hamburguesa crujiente, terraza ideal.",a:"Lean W.",r:4,f:"2026-09"},{t:"Económico e informal, perfecto previa.",a:"Tati U.",r:4,f:"2026-11"}]},
+{id:"r17",nombre:"Narda Comedor",barrio:"Belgrano",zona:"Norte",tipos:["Saludable","Veggie"],precio:"$$",promedio:8500,rating:4.5,nResenas:2000,direccion:"Sucre 664",horario:"9-23",tel:"+54 11 4787-3300",delivery:true,emoji:"🥗",descripcion:"Cocina natural, orgánica y luminosa.",ambiente:["saludable","tranquilo","familiar"],extras:["veggie","sin gluten","delivery"],keywords:["orgánico","fresco","saludable","ensalada","tranquilo"],resenas:[{t:"Ensaladas orgánicas frescas, tranquilo y luminoso.",a:"Pau J.",r:5,f:"2026-08"},{t:"Saludable real, sin vueltas.",a:"Maru D.",r:4,f:"2026-10"}]},
+{id:"r18",nombre:"Chuí",barrio:"Colegiales",zona:"Norte",tipos:["Veggie","Saludable"],precio:"$$",promedio:9000,rating:4.6,nResenas:1500,direccion:"Conde 1010",horario:"12-23",tel:"+54 11 4555-8899",delivery:true,emoji:"🥦",descripcion:"Alta cocina vegetal, original y sabrosa.",ambiente:["moderno","tranquilo","romántico"],extras:["veggie","sin gluten","reserva"],keywords:["vegetal","creativo","fresco","saludable","original"],resenas:[{t:"Vegetal creativo que sorprende hasta carnívoros.",a:"Sole F.",r:5,f:"2026-09"},{t:"Fresco, original y hermoso plato.",a:"Rama K.",r:5,f:"2026-11"}]},
+{id:"r19",nombre:"Sagardi",barrio:"San Telmo",zona:"Sur",tipos:["Española"],precio:"$$$",promedio:15000,rating:4.6,nResenas:1700,direccion:"Humberto Primo 319",horario:"12-00",tel:"+54 11 4361-7737",delivery:false,emoji:"🥘",descripcion:"Vasca: pintxos, txuleta y sidra.",ambiente:["ocasión especial","clásico"],extras:["reserva","vino"],keywords:["pintxos","txuleta","tortilla","jamón","elegante"],resenas:[{t:"Txuleta perfecta y pintxos variados, elegante.",a:"Aitor G.",r:5,f:"2026-07"},{t:"Lindo para ocasión especial en San Telmo.",a:"Nati E.",r:4,f:"2026-10"}]},
+{id:"r20",nombre:"Miramar",barrio:"San Telmo",zona:"Sur",tipos:["Española","Bodegón"],precio:"$$",promedio:8500,rating:4.5,nResenas:2300,direccion:"Av. San Juan 1999",horario:"11-00",tel:"+54 11 4304-3421",delivery:false,emoji:"🦐",descripcion:"Bodegón español histórico, tortilla y mariscos.",ambiente:["familiar","clásico"],extras:["vino","familiar"],keywords:["tortilla","rabas","mariscos","casero","abundante"],resenas:[{t:"Rabas y tortilla caseras, abundante bodegón.",a:"Manu L.",r:4,f:"2026-08"},{t:"Clásico que nunca falla.",a:"Irma S.",r:5,f:"2026-06"}]},
+{id:"r21",nombre:"Cabaña Las Lilas",barrio:"Puerto Madero",zona:"Este",tipos:["Parrilla"],precio:"$$$",promedio:20000,rating:4.7,nResenas:3900,direccion:"Alicia Moreau 516",horario:"12-00",tel:"+54 11 4313-1336",delivery:false,emoji:"🥩",descripcion:"Parrilla top con vista al dique.",ambiente:["ocasión especial","romántico","negocios"],extras:["reserva","vista","vino"],keywords:["lomo","vista","premium","elegante","vino"],resenas:[{t:"Lomo premium con vista al dique, elegante.",a:"Carlos H.",r:5,f:"2026-09"},{t:"Ideal negocios y ocasión especial.",a:"Laura N.",r:4,f:"2026-10"}]},
+{id:"r22",nombre:"Italpast",barrio:"Puerto Madero",zona:"Este",tipos:["Italiana"],precio:"$$$",promedio:14000,rating:4.4,nResenas:1600,direccion:"Olga Cossettini 1182",horario:"12-23",tel:"+54 11 4319-6655",delivery:false,emoji:"🍝",descripcion:"Italiana vista río, pastas y risottos.",ambiente:["romántico","ocasión especial"],extras:["vista","reserva"],keywords:["risotto","pasta","vista","romántico","elegante"],resenas:[{t:"Risotto con vista, romántico.",a:"Vicky A.",r:4,f:"2026-08"},{t:"Pasta correcta, lugar hermoso.",a:"Bruno Y.",r:4,f:"2026-11"}]},
+{id:"r23",nombre:"Oui Oui",barrio:"Villa Crespo",zona:"Norte",tipos:["Francesa","Brunch"],precio:"$$",promedio:7500,rating:4.5,nResenas:1300,direccion:"Nicaragua 6068",horario:"9-20",tel:"+54 11 4777-4455",delivery:false,emoji:"🥐",descripcion:"Brunch francés, croissants y café de especialidad.",ambiente:["tranquilo","moderno","con amigos"],extras:["brunch","pet friendly","café"],keywords:["croissant","brunch","café","tranquilo","dulce"],resenas:[{t:"Croissant perfecto y brunch tranquilo.",a:"Agus I.",r:5,f:"2026-09"},{t:"Café de especialidad, ideal mañana.",a:"Joaquín O.",r:4,f:"2026-10"}]},
+{id:"r24",nombre:" MADRE Rojas",barrio:"Villa Crespo",zona:"Norte",tipos:["Pizzería"],precio:"$$",promedio:8000,rating:4.6,nResenas:1100,direccion:"Rojas 1600",horario:"18-00",tel:"+54 11 4777-9988",delivery:true,emoji:"🍕",descripcion:"Pizza de autor con ingredientes agroecológicos.",ambiente:["moderno","con amigos"],extras:["delivery","veggie"],keywords:["masa madre","agroecológico","crujiente","moderno"],resenas:[{t:"Masa madre crujiente con ingredientes top.",a:"Feli X.",r:5,f:"2026-10"},{t:"Moderna y rica, buena veggie.",a:"Cata P.",r:4,f:"2026-11"}]},
+{id:"r25",nombre:"Kona",barrio:"Chacarita",zona:"Norte",tipos:["Hawaiana","Saludable"],precio:"$",promedio:6500,rating:4.4,nResenas:900,direccion:"Guzmán 510",horario:"11-23",tel:"+54 11 4554-3322",delivery:true,emoji:"🍍",descripcion:"Poké bowls frescos y personalizables.",ambiente:["informal","saludable","moderno"],extras:["delivery","veggie","sin gluten"],keywords:["poké","salmón","fresco","saludable","bowls"],resenas:[{t:"Poké de salmón fresco, saludable y rápido.",a:"Dani Q.",r:4,f:"2026-09"},{t:"Bowls generosos y frescos.",a:"Luli G.",r:4,f:"2026-11"}]},
+{id:"r26",nombre:"Anchoíta",barrio:"Chacarita",zona:"Norte",tipos:["Argentina contemporánea"],precio:"$$$",promedio:16500,rating:4.8,nResenas:1200,direccion:"Guzmán 1252",horario:"19-00",tel:"+54 11 4555-6655",delivery:false,emoji:"🍽️",descripcion:"Cocina de autor, embutidos propios y vinos.",ambiente:["ocasión especial","moderno","romántico"],extras:["reserva","vino"],keywords:["autor","embutidos","degustación","creativo","vino"],resenas:[{t:"Menú degustación creativo, de lo mejor de BA.",a:"Gourmet B.",r:5,f:"2026-10"},{t:"Embutidos propios increíbles.",a:"Seba V.",r:5,f:"2026-08"}]},
+{id:"r27",nombre:"Banh Mi",barrio:"Caballito",zona:"Oeste",tipos:["Asiática","Vietnamita"],precio:"$",promedio:5500,rating:4.5,nResenas:800,direccion:"Rivadavia 5100",horario:"11-23",tel:"+54 11 4433-2211",delivery:true,emoji:"🥖",descripcion:"Vietnamita económico: pho y banh mi.",ambiente:["informal","moderno"],extras:["delivery","picante"],keywords:["pho","banh mi","picante","económico","exótico"],resenas:[{t:"Pho picante espectacular y económico.",a:"Mao L.",r:5,f:"2026-09"},{t:"Exótico, fresco y barato.",a:"Tomy C.",r:4,f:"2026-11"}]},
+{id:"r28",nombre:"El Gran Paraíso",barrio:"Caballito",zona:"Oeste",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7000,rating:4.4,nResenas:1600,direccion:"Garay 200",horario:"12-23",tel:"+54 11 4941-2233",delivery:false,emoji:"🍖",descripcion:"Parrilla de barrio, abundante y barata.",ambiente:["familiar","clásico"],extras:["familiar","económico"],keywords:["asado","abundante","económico","casero","vacio"],resenas:[{t:"Vacío abundante y económico, bien de barrio.",a:"Pepe M.",r:4,f:"2026-07"},{t:"Casero y familiar.",a:"Nora J.",r:4,f:"2026-10"}]},
+{id:"r29",nombre:"Yuzu",barrio:"Belgrano",zona:"Norte",tipos:["Sushi","Asiática"],precio:"$$",promedio:9800,rating:4.6,nResenas:1400,direccion:"Blanco Encalada 1600",horario:"12-23",tel:"+54 11 4788-4455",delivery:true,emoji:"🍱",descripcion:"Omakase accesible y ramen.",ambiente:["moderno","con amigos","tranquilo"],extras:["delivery","omakase"],keywords:["omakase","ramen","fresco","salmón","moderno"],resenas:[{t:"Omakase fresco a buen precio, ramen top.",a:"Aki N.",r:5,f:"2026-10"},{t:"Salmón fresco, moderno y tranquilo.",a:"Flor S.",r:4,f:"2026-11"}]},
+{id:"r30",nombre:"La Alacena",barrio:"Palermo",zona:"Norte",tipos:["Argentina contemporánea","Brunch"],precio:"$$",promedio:8200,rating:4.6,nResenas:1800,direccion:"Gurruchaga 1480",horario:"9-00",tel:"+54 11 4831-2290",delivery:false,emoji:"🥑",descripcion:"Brunch y café de especialidad, patio lindo.",ambiente:["moderno","tranquilo","con amigos"],extras:["brunch","terraza","pet friendly","café"],keywords:["brunch","café","avocado","terraza","tranquilo"],resenas:[{t:"Brunch con avocado y café excelente, terraza.",a:"Cande B.",r:5,f:"2026-09"},{t:"Patio tranquilo ideal finde.",a:"Nacho F.",r:4,f:"2026-11"}]}
+];
+
+/* ---------- Store con localStorage ---------- */
+const LS_KEYS = {custom:"saboria_custom_v2", favs:"saboria_favs_v2", hist:"saboria_hist_v2", userRev:"saboria_userrev_v2", prefs:"saboria_prefs_v2"};
+const load = (k,f)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v??f; }catch{ return f; } };
+const save = (k,v)=> localStorage.setItem(k, JSON.stringify(v));
+
+const DB = {
+  getAll(){
+    const custom = load(LS_KEYS.custom, []);
+    const userRev = load(LS_KEYS.userRev, {});
+    const base = SEED.map(r=>{
+      const extra = (userRev[r.id]||[]);
+      if(!extra.length) return r;
+      const avg = (r.rating*r.nResenas + extra.reduce((s,x)=>s+x.r,0)) / (r.nResenas+extra.length);
+      return {...r, rating: Math.round(avg*10)/10, nResenas: r.nResenas+extra.length,
+        resenas:[...extra.map(x=>({t:x.t,a:"Vos",r:x.r,f:"ahora"})), ...r.resenas]};
+    });
+    return [...custom, ...base];
+  },
+  getById(id){ return this.getAll().find(r=>r.id===id); },
+  add(rest){ const c=load(LS_KEYS.custom,[]); rest.id="c"+Date.now(); rest.nResenas=rest.resenas?.length||1; c.unshift(rest); save(LS_KEYS.custom,c); return rest; },
+  remove(id){ save(LS_KEYS.custom, load(LS_KEYS.custom,[]).filter(r=>r.id!==id)); },
+  resetCustom(){ localStorage.removeItem(LS_KEYS.custom); },
+  exportJSON(){ return JSON.stringify(this.getAll(),null,2); },
+  importJSON(text){ const arr=JSON.parse(text); if(!Array.isArray(arr)) throw new Error("JSON inválido"); const customs=arr.filter(x=>String(x.id).startsWith("c")); save(LS_KEYS.custom, customs); return arr.length; },
+  // favs
+  favs(){ return load(LS_KEYS.favs,[]); },
+  toggleFav(id){ let f=this.favs(); f=f.includes(id)?f.filter(x=>x!==id):[...f,id]; save(LS_KEYS.favs,f); return f; },
+  // historial
+  pushHist(entry){ const h=load(LS_KEYS.hist,[]); h.unshift({...entry, fecha:new Date().toISOString()}); save(LS_KEYS.hist,h.slice(0,50)); },
+  hist(){ return load(LS_KEYS.hist,[]); },
+  clearHist(){ localStorage.removeItem(LS_KEYS.hist); },
+  // user reviews
+  addReview(id,{t,r}){ const u=load(LS_KEYS.userRev,{}); (u[id]=u[id]||[]).push({t,r}); save(LS_KEYS.userRev,u); },
+  // facets para filtros
+  facets(){
+    const all=this.getAll();
+    return {
+      barrios:[...new Set(all.map(r=>r.barrio))].sort(),
+      tipos:[...new Set(all.flatMap(r=>r.tipos))].sort(),
+      ambientes:[...new Set(all.flatMap(r=>r.ambiente))].sort(),
+      extras:[...new Set(all.flatMap(r=>r.extras))].sort()
+    };
+  }
+};
+
+
+/* ===== js/agent.js ===== */
+/* ============================================================
+   SaborIA · Motor del Agente (NLP + scoring + conversación)
+   - Extrae intents: barrio, tipo, precio, ambiente, extras, keywords, negaciones
+   - Scoring: filtros duros + ranking por rating y matches en reseñas
+   - Explica cada recomendación (trazabilidad)
+   ============================================================ */
+
+const norm = s => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+const SINONIMOS_TIPO = {
+  "parrilla":["parrilla","asado","carne","bife","chorizo","vacio","ojo de bife","achuras"],
+  "sushi":["sushi","rolls","roll","sashimi","omakase","makis"],
+  "nikkei":["nikkei","tiradito"],
+  "italiana":["italiana","pasta","sorrentinos","ravioles","risotto","lasagna","gnocchi","ñoquis"],
+  "pizzería":["pizza","pizzeria","muzza","fugazza","napolitana","masa madre","picsa"],
+  "mexicana":["mexicana","tacos","burrito","quesadilla","margarita","guacamole","nachos"],
+  "peruana":["peruana","ceviche","lomo saltado","pisco","causa","tiradito"],
+  "veggie":["veggie","vegano","vegana","vegetariano","plant based","bowls","ensalada"],
+  "saludable":["saludable","sano","light","organico","poke","poké","dieta","fit"],
+  "bodegón":["bodegon","milanga","milanesa","tortilla","vermouth","casero","abundante"],
+  "francesa":["francesa","frances","croissant","magret","bistro","brunch frances"],
+  "española":["española","español","paella","pintxos","tortilla española","jamon","txuleta"],
+  "cervecería":["cerveceria","birra","cerveza","hamburguesa","burger","bar"],
+  "hamburguesería":["hamburguesa","burger","papas fritas"],
+  "brunch":["brunch","desayuno","merienda","cafe","café","croissant","avocado"],
+  "asiática":["asiatica","ramen","pho","pad thai","wok","banh mi","vietnamita","china","japonesa"],
+  "argentina contemporánea":["autor","degustacion","gourmet","pizarra","estacional","moderna argentina"],
+};
+
+const CLAVES_DETECTABLES = ["crujiente","jugoso","fresco","picante","romantico","terraza","vino","vegano","saludable","familiar","tranquilo","moderno","bife","pasta","ceviche","tacos","birra","milanga","muzza","mariscos","gluten","elegante","abundante","informal","clasico","barato","premium","vista","brunch","cafe","pisco","malbec","masa madre","omakase","ramen","poke","ceviche","vermouth"," Casero".trim().toLowerCase(),"parrilla","salmón".normalize?"salmon":"salmon","terraza","pet friendly"];
+
+class SaborAgent {
+  constructor(){ this.reset(); }
+  reset(){ this.estado={barrios:[],tipos:[],precios:[],ratingMin:0,ambientes:[],extras:[],keywords:[],excluir:[],maxPlata:null,texto:""}; this.paso=0; return this.estado; }
+
+  parse(texto){
+    const t=norm(texto); this.estado.texto=texto;
+    const all=DB.getAll();
+    const barrios=[...new Set(all.map(r=>norm(r.barrio)))];
+    // 1) barrios
+    const mapaBarrio={}; all.forEach(r=>mapaBarrio[norm(r.barrio)]=r.barrio);
+    Object.keys(mapaBarrio).forEach(nb=>{
+      if(t.includes(nb)) this._add("barrios",mapaBarrio[nb]);
+      // alias comunes
+      if(nb.includes("palermo")&&t.includes("soho")) this._add("barrios",mapaBarrio[nb]);
+      if(nb.includes("puerto madero")&&(t.includes("madero")||t.includes("puerto"))) this._add("barrios",mapaBarrio[nb]);
+    });
+    // 2) tipos por sinónimos
+    Object.entries(SINONIMOS_TIPO).forEach(([canon,sins])=>{
+      if(sins.some(s=>t.includes(norm(s)))){
+        // mapear al nombre real de tipo si existe
+        const reales=[...new Set(all.flatMap(r=>r.tipos))];
+        const match= reales.find(rt=>norm(rt)===norm(canon)||norm(rt).includes(norm(canon))||norm(canon).includes(norm(rt)));
+        this._add("tipos", match||canon);
+      }
+    });
+    // 3) precio
+    if(/\$ ?\$ ?\$|lujo|premium|gourmet|caro|alta gama|fancy|top/.test(t)) this._add("precios","$$$");
+    if(/\$ ?\$|medio|moderado|no muy car|intermedio|tranqui de precio/.test(t)) this._add("precios","$$");
+    if(/(^|\W)\$( |$)|barato|economico|barata|billetera|ahorro|estudiante|poco dinero/.test(t)) this._add("precios","$");
+    const m=t.match(/hasta\s?\$?\s?(\d[\d\.]*)/); if(m) this.estado.maxPlata=parseInt(m[1].replace(/\./g,""));
+    const m2=t.match(/menos de\s?\$?\s?(\d[\d\.]*)/); if(m2) this.estado.maxPlata=parseInt(m2[1].replace(/\./g,""));
+    // 4) rating
+    const mr=t.match(/([345]([.,]\d)?)\s?estrellas?/); if(mr) this.estado.ratingMin=parseFloat(mr[1].replace(",","."));
+    if(t.includes("bien puntuado")||t.includes("mejor puntuado")||t.includes("top")) this.estado.ratingMin=Math.max(this.estado.ratingMin,4.5);
+    // 5) ambientes
+    ["romantico","con amigos","familiar","ocasion especial","tranquilo","moderno","informal","clasico","turistico","negocios","saludable"].forEach(a=>{
+      if(t.includes(norm(a))) this._add("ambientes",a);
+    });
+    if(t.includes("pareja")||t.includes("cita")||t.includes("aniversario")) this._add("ambientes","romantico");
+    if(t.includes("previa")||t.includes("amigos")) this._add("ambientes","con amigos");
+    if(t.includes("familia")||t.includes("chicos")||t.includes("niños")||t.includes("ninos")) this._add("ambientes","familiar");
+    // 6) extras
+    const exMap={"terraza":"terraza","patio":"terraza","aire libre":"terraza","mascota":"pet friendly","mascotas":"pet friendly","perro":"pet friendly","pet friendly":"pet friendly","veggie":"veggie","vegetariano":"veggie","vegano":"veggie","celiaco":"sin gluten","gluten":"sin gluten","sin tacc":"sin gluten","delivery":"delivery","envio":"delivery","reserva":"reserva","reservar":"reserva","vino":"vino","malbec":"vino","vista":"vista","rio":"vista","dique":"vista","brunch":"brunch","cafe de especialidad":"café","pisco":"pisco","picante":"picante"};
+    Object.entries(exMap).forEach(([k,v])=>{ if(t.includes(norm(k))) this._add("extras",v); });
+    // 7) keywords libres (palabras con sentido gastronómico)
+    const STOP=new Set("quiero,quiero,quieren,para,restaurante,restorant,comer,cenar,almorzar,buscar,busco,barrio,tipo,precio,bueno,buena,algo,alla,alla,aqui,dame,recomienda,recomendame,necesito,cerca,donde,estoy,hola,gracias,otro,otra,tanda,opcion,mejor,tres,quiero,come,coma,gusta,antojo,tengo,ganas,hoy,noche,mañana,fin,semana,super,alla".split(","));
+    t.split(/[^a-zñ]+/).filter(w=>w.length>=4&&!STOP.has(w)).forEach(w=>{
+      if(this.estado.keywords.length<10 && !this.estado.keywords.includes(w)) this.estado.keywords.push(w);
+    });
+    // 8) negaciones: "no quiero X / sin X / odio X / menos X"
+    const neg=t.split(/no quiero|no me gusta|odio|detesto|menos|sin |evitar|que no sea/);
+    if(neg.length>1){ neg.slice(1).join(" ").split(/[,y.]/).map(s=>s.trim()).filter(s=>s.length>2&&s.length<25).forEach(s=>{ if(!this.estado.excluir.includes(s)) this.estado.excluir.push(s); }); }
+    // "cualquiera / da igual" limpia el paso actual
+    if(t.includes("cualquiera")||t.includes("da igual")||t.includes("me da lo mismo")||t.includes("todo bien")){
+      if(this.paso===1) this.estado.barrios=[];
+      if(this.paso===2) this.estado.tipos=[];
+      if(this.paso===3) this.estado.precios=[];
+    }
+    return this.estado;
+  }
+  _add(k,v){ if(!this.estado[k].includes(v)) this.estado[k].push(v); }
+
+  filtrar(){
+    let lista=DB.getAll();
+    const e=this.estado;
+    if(e.barrios.length) lista=lista.filter(r=>e.barrios.includes(r.barrio));
+    if(e.tipos.length) lista=lista.filter(r=>r.tipos.some(t=>e.tipos.includes(t)));
+    if(e.precios.length) lista=lista.filter(r=>e.precios.includes(r.precio));
+    if(e.maxPlata) lista=lista.filter(r=>(r.promedio||999999)<=e.maxPlata);
+    if(e.ratingMin) lista=lista.filter(r=>r.rating>=e.ratingMin);
+    if(e.ambientes.length) lista=lista.filter(r=>e.ambientes.some(a=>r.ambiente.map(norm).includes(norm(a))));
+    if(e.extras.length) lista=lista.filter(r=>e.extras.every(x=> (r.extras.map(norm).includes(norm(x))||r.keywords.join(" ").toLowerCase().includes(x)||r.ambiente.join(" ").toLowerCase().includes(x))));
+    if(e.excluir.length){
+      const ex=e.excluir.join("|");
+      lista=lista.filter(r=>!norm(r.nombre+" "+r.tipos.join(" ")+" "+r.keywords.join(" ")).match(new RegExp(ex)));
+    }
+    return {lista, relajada:false};
+  }
+
+  rankear(lista){
+    const e=this.estado;
+    return lista.map(r=>{
+      let score=r.rating*10; const hits=[];
+      e.keywords.forEach(k=>{
+        const kn=norm(k);
+        if(kn.length<3) return;
+        const blob=norm(r.nombre+" "+r.tipos.join(" ")+" "+r.keywords.join(" ")+" "+r.resenas.map(x=>x.t).join(" ")+" "+r.ambiente.join(" ")+" "+r.extras.join(" "));
+        if(blob.includes(kn)){ score+=9; hits.push(k); }
+      });
+      e.ambientes.forEach(a=>{ if(r.ambiente.map(norm).includes(norm(a))){score+=5; if(!hits.includes(a)) hits.push(a);} });
+      e.extras.forEach(x=>{ if(r.extras.map(norm).includes(norm(x))){score+=4; if(!hits.includes(x)) hits.push(x);} });
+      return {...r,score:Math.round(score),hits:[...new Set(hits)].slice(0,5)};
+    }).sort((a,b)=>b.score-a.score);
+  }
+
+  recomendar(n=3){
+    let {lista}=this.filtrar();
+    let relajada=null;
+    if(lista.length<n){
+      // relajar en cascada: primero extras, luego ambientes, luego tipos
+      const e=this.estado; const backup={...e,extras:[...e.extras],ambientes:[...e.ambientes],tipos:[...e.tipos]};
+      if(e.extras.length){ e.extras=[]; lista=this.filtrar().lista; relajada="Ignoré extras puntuales para llegar a 3 opciones."; }
+      if(lista.length<n && e.ambientes.length){ e.ambientes=[]; lista=this.filtrar().lista; relajada="Relajé el filtro de ambiente."; }
+      if(lista.length<n && e.tipos.length){ e.tipos=[]; lista=this.filtrar().lista; relajada="Amplié a otros tipos de cocina en tu barrio/precio."; }
+      if(lista.length<n && e.barrios.length){ e.barrios=[]; lista=this.filtrar().lista; relajada="Amplié a otros barrios (mismo precio)."; }
+      if(!lista.length){ Object.assign(e,backup); lista=DB.getAll(); relajada="Sin coincidencias estrictas: te muestro lo mejor rankeado."; }
+    }
+    const top=this.rankear(lista).slice(0,n);
+    return {top, total:lista.length, relajada};
+  }
+
+  resumen(){
+    const e=this.estado; const f=v=>v.length?v.join(" + "):"—";
+    return {barrio:f(e.barrios),tipo:f(e.tipos),precio:f(e.precios),rating:e.ratingMin||"—",ambiente:f(e.ambientes),extras:f(e.extras),claves:e.keywords.slice(0,6).join(", ")||"—"};
+  }
+
+  siguientePregunta(){
+    const e=this.estado;
+    if(!e.barrios.length && this.paso<=1){ this.paso=1; return {paso:1, html:"📍 <b>Paso 1/4 — ¿Barrio?</b> Palermo, Belgrano, Recoleta, San Telmo, Puerto Madero, Villa Crespo, Chacarita, Caballito, La Boca o Centro.", quicks:["Palermo","Belgrano","San Telmo","Recoleta","Cualquiera"]}; }
+    if(!e.tipos.length && this.paso<=2){ this.paso=2; return {paso:2, html:"🍽️ <b>Paso 2/4 — ¿Qué cocina?</b> Parrilla, sushi, italiana, mexicana, peruana, veggie, bodegón, brunch…", quicks:["Parrilla","Sushi","Italiana","Veggie","Mexicana","Cualquiera"]}; }
+    if(!e.precios.length && !e.maxPlata && this.paso<=3){ this.paso=3; return {paso:3, html:"💰 <b>Paso 3/4 — ¿Presupuesto?</b> $ económico (~$6k) · $$ medio (~$10k) · $$$ premium ($15k+). También podés decir <i>'hasta 8000'</i>.", quicks:["$ económico","$$ medio","$$$ premium","Cualquiera"]}; }
+    if(this.paso<=4){ this.paso=4; return {paso:4, html:"✨ <b>Paso 4/4 — Antojo en una frase</b> con palabras clave de reseñas: <i>romántico con vino, crujiente, picante, terraza, familiar, tranquilo…</i> (podés sumar: terraza, pet friendly, sin gluten)", quicks:["romántico con vino","crujiente y barato","terraza con amigos","picante","familiar tranquilo","Ver resultados"]}; }
+    this.paso=5; return {paso:5, html:"🎯 Ya tengo tu perfil. Genero tus 3 ganadores…", quicks:["Otra tanda","Más barato","Reiniciar"]};
+  }
+}
+const agent = new SaborAgent();
+
+
+/* ===== js/geo.js ===== */
+/* SaborIA · Geo — coordenadas BA + distancia haversine + “cerca de mí” */
+const BARRIOS_COORDS = {
+  "Palermo":[-34.577,-58.43],"Belgrano":[-34.562,-58.458],"Recoleta":[-34.588,-58.393],
+  "San Telmo":[-34.621,-58.373],"Centro":[-34.603,-58.38],"Puerto Madero":[-34.614,-58.364],
+  "Villa Crespo":[-34.594,-58.44],"Chacarita":[-34.588,-58.454],"Caballito":[-34.616,-58.44],
+  "La Boca":[-34.634,-58.363],"Colegiales":[-34.572,-58.448]
+};
+// coords aprox por local (para demo — reemplazar por Places API)
+const REST_COORDS = {
+  r01:[-34.576,-58.436],r02:[-34.584,-58.437],r03:[-34.58,-58.434],r04:[-34.575,-58.431],
+  r05:[-34.604,-58.384],r06:[-34.586,-58.442],r07:[-34.624,-58.371],r08:[-34.617,-58.373],
+  r09:[-34.586,-58.4],r10:[-34.599,-58.377],r11:[-34.591,-58.398],r12:[-34.563,-58.458],
+  r13:[-34.565,-58.452],r14:[-34.634,-58.361],r15:[-34.588,-58.433],r16:[-34.559,-58.459],
+  r17:[-34.568,-58.455],r18:[-34.574,-58.448],r19:[-34.623,-58.375],r20:[-34.627,-58.381],
+  r21:[-34.613,-58.365],r22:[-34.611,-58.362],r23:[-34.596,-58.441],r24:[-34.592,-58.445],
+  r25:[-34.586,-58.452],r26:[-34.585,-58.448],r27:[-34.617,-58.438],r28:[-34.615,-58.442],
+  r29:[-34.561,-58.461],r30:[-34.589,-58.438]
+};
+function havKm(a,b,c,d){
+  const R=6371, t=x=>x*Math.PI/180;
+  const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function enrichWithDist(lista,lat,lng){
+  return lista.map(r=>{
+    const co=REST_COORDS[r.id]||BARRIOS_COORDS[r.barrio]||[-34.603,-58.38];
+    r._lat=co[0]; r._lng=co[1];
+    r._km=(lat!=null)?havKm(lat,lng,co[0],co[1]):null;
+    return r;
+  }).sort((a,b)=>(a._km??999)-(b._km??999));
+}
+let userPos=null;
+async function pedirUbicacion(){
+  return new Promise(res=>{
+    if(!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p=>{userPos={lat:p.coords.latitude,lng:p.coords.longitude};res(userPos);},()=>res(null),{timeout:6000});
+  });
+}
+function mapsDir(r){
+  const dest=`${r._lat||""},${r._lng||""}`.includes("null")?`${r.nombre} ${r.barrio}`:`${r._lat},${r._lng}`;
+  const org=userPos?`${userPos.lat},${userPos.lng}`:"";
+  return `https://www.google.com/maps/dir/${org?org+"/":""}${encodeURIComponent(dest)}`;
+}
+function mapsEmbed(r){
+  const q=encodeURIComponent(`${r.nombre} ${r.direccion||r.barrio} Buenos Aires`);
+  return `https://www.google.com/maps?q=${q}&output=embed`;
+}
+
+
+/* ===== js/ai-local.js ===== */
+/* SaborIA · IA local (sin API key) + conector OpenAI opcional vía backend */
+function resumenExtractive(resenas, maxFrases=2){
+  const textos=resenas.map(r=>r.t);
+  const freq={};
+  textos.join(" ").toLowerCase().replace(/[^a-záéíóúñü ]/gi," ").split(/\s+/).filter(w=>w.length>4).forEach(w=>freq[w]=(freq[w]||0)+1);
+  const frases=textos.flatMap(t=>t.split(/[.!;]+/).map(s=>s.trim()).filter(Boolean));
+  return frases.map(f=>({f,score:f.toLowerCase().split(/\s+/).reduce((s,w)=>s+(freq[w]||0),0)/Math.sqrt(f.split(" ").length)}))
+    .sort((a,b)=>b.score-a.score).slice(0,maxFrases).map(x=>x.f).join(". ")+".";
+}
+function nubeKeywords(lista, top=18){
+  const freq={};
+  lista.flatMap(r=>[...r.keywords,...r.resenas.flatMap(x=>x.t.toLowerCase().split(/[^a-záéíóúñ]+/))])
+    .filter(w=>w.length>4).forEach(w=>freq[w]=(freq[w]||0)+1);
+  return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,top);
+}
+async function resumenIA(r){
+  // 1) intenta backend con OpenAI (si el operador puso OPENAI_API_KEY)
+  try{
+    const base=localStorage.getItem("saboria_api_base")||"http://localhost:3001";
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),2500);
+    const resp=await fetch(base+"/api/ai/summarize/"+r.id,{signal:ctl.signal});
+    clearTimeout(to);
+    if(resp.ok){ const j=await resp.json(); if(j.summary) return {txt:j.summary, fuente:"IA backend"}; }
+  }catch{}
+  // 2) fallback local
+  return {txt:resumenExtractive(r.resenas), fuente:"IA local extractiva"};
+}
+
+
+/* ===== js/app.js ===== */
+/* SaborIA Pro · UI controller */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){ const t=$("toast"); t.textContent=m; t.style.display="block"; setTimeout(()=>t.style.display="none",2200); }
+function hl(texto,keys){ let o=esc(texto); (keys||[]).forEach(k=>{ if(!k||k.length<3)return; try{o=o.replace(new RegExp(`(${k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")})`,"gi"),"<mark>$1</mark>");}catch{}}); return o; }
+
+// ---------- navegación ----------
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-"+b.dataset.view).classList.add("active");
+  if(b.dataset.view==="explorar") renderTodos();
+  if(b.dataset.view==="favs") renderFavs();
+  if(b.dataset.view==="hist") renderHist();
+  if(b.dataset.view==="admin") renderAdmin();
+});
+
+// ---------- chips agente ----------
+let F={q:"",barrios:new Set(),tipos:new Set(),precios:new Set(),extras:new Set()};
+function chipRow(el,items,selSet,onCh){
+  const c=$(el); c.innerHTML="";
+  items.forEach(v=>{ const d=document.createElement("div"); d.className="chip"+(selSet.has(v)?" on":"");
+    d.textContent=v; d.onclick=()=>{ selSet.has(v)?selSet.delete(v):selSet.add(v); onCh&&onCh(); }; c.appendChild(d); });
+}
+function syncAgentChips(){
+  const fac=DB.facets();
+  const single=(el,items,get,set)=>{ const c=$(el); c.innerHTML="";
+    items.forEach(v=>{ const d=document.createElement("div"); d.className="chip"+(get().includes(v)?" on":"");
+      d.textContent=v; d.onclick=()=>{ set(v); addUser(v); procesar(v); syncAgentChips(); }; c.appendChild(d); }); };
+  single("cBarrio",fac.barrios,()=>agent.estado.barrios,v=>{agent.estado.barrios=agent.estado.barrios.includes(v)?[]:[v];});
+  single("cTipo",fac.tipos.slice(0,14),()=>agent.estado.tipos,v=>{agent.estado.tipos=agent.estado.tipos.includes(v)?[]:[v];});
+  single("cPrecio",["$","$$","$$$"],()=>agent.estado.precios,v=>{agent.estado.precios=agent.estado.precios.includes(v)?[]:[v];});
+  const ca=$("cAmb"); ca.innerHTML="";
+  ["romantico","con amigos","familiar","tranquilo","moderno","ocasión especial"].forEach(v=>{
+    const d=document.createElement("div"); d.className="chip"+(agent.estado.ambientes.map(a=>a.toLowerCase()).includes(v)?" on":"");
+    d.textContent=v; d.onclick=()=>{ agent.estado.ambientes=[v]; agent.estado.keywords.push(v); addUser(v); procesar(v); syncAgentChips(); }; ca.appendChild(d); });
+  const r=agent.resumen();
+  $("perfilTxt").innerHTML=`Perfil → 📍${esc(r.barrio)} · 🍽️${esc(r.tipo)} · 💰${esc(r.precio)} · 🎭${esc(r.ambiente)} · 🔑${esc(r.claves)}`;
+}
+
+// ---------- chat ----------
+function addMsg(html,who="bot",quicks=[]){
+  const box=$("messages"); const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=html; box.appendChild(d);
+  if(quicks.length){ const q=document.createElement("div"); q.className="quick";
+    quicks.forEach(t=>{ const b=document.createElement("button"); b.textContent=t; b.onclick=()=>{addUser(t); procesar(t);}; q.appendChild(b); });
+    box.appendChild(q); }
+  box.scrollTop=box.scrollHeight;
+}
+function addUser(t){ const box=$("messages"); const d=document.createElement("div"); d.className="msg user"; d.textContent=t; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+
+function inicioChat(){
+  $("messages").innerHTML="";
+  addMsg("👋 ¡Hola! Soy <b>SaborIA</b>. Te filtro por <b>barrio, cocina, precio, rating y ambiente</b> + <b>palabras clave en reseñas</b> y te doy <b>3 ganadores explicados</b>. Podés escribir todo junto o ir paso a paso.");
+  const p=agent.siguientePregunta(); addMsg(p.html,"bot",p.quicks);
+}
+function procesar(texto){
+  const t=texto.toLowerCase();
+  if(t.includes("reiniciar")||t.includes("empezar")){ reiniciarChat(); return; }
+  if(t.includes("otra tanda")||t.includes("otros")){ verTop(true,true); return; }
+  if(t.includes("mas barato")||t.includes("más barato")){ agent.estado.precios=["$"]; verTop(true); return; }
+  if(t.includes("ver resultados")){ verTop(true); return; }
+  agent.parse(texto);
+  // avanzar pasos
+  if(agent.paso===1&&(agent.estado.barrios.length||t.includes("cualquiera"))) agent.paso=2;
+  else if(agent.paso===2&&(agent.estado.tipos.length||t.includes("cualquiera"))) agent.paso=3;
+  else if(agent.paso===3&&(agent.estado.precios.length||agent.estado.maxPlata||t.includes("cualquiera"))) agent.paso=4;
+  else if(agent.paso>=4){ verTop(true); return; }
+  const p=agent.siguientePregunta(); addMsg(p.html,"bot",p.quicks); syncAgentChips();
+}
+function enviarChat(){ const i=$("input"); const v=i.value.trim(); if(!v)return; addUser(v); i.value=""; procesar(v); }
+function reiniciarChat(){ agent.reset(); syncAgentChips(); $("results").innerHTML=`<div class="empty">👋 Conversación reiniciada.</div>`; $("resCount").textContent=""; inicioChat(); }
+
+function cardHTML(r,i,keys){
+  const medal=["🥇","🥈","🥉"][i]||"⭐";
+  const favs=DB.favs(); const isFav=favs.includes(r.id);
+  const why=r.hits?.length?`Coincide con <b>${esc(r.hits.slice(0,3).join(", "))}</b> en reseñas.`:`Mejor score por rating ★${r.rating} (${r.nResenas} reseñas).`;
+  return `<div class="res-card"><div class="emoji">${r.emoji||"🍽️"}</div><div>
+    <div class="row"><h3 style="margin:0">${medal} ${esc(r.nombre)}</h3>
+    <span class="fav ${isFav?"on":""}" onclick="toggleFav('${r.id}');event.stopPropagation()">${isFav?"❤️":"🤍"}</span></div>
+    <div class="meta"><span class="stars">★ ${r.rating}</span><span class="mut">(${r.nResenas})</span>
+    <span class="tag">📍 ${esc(r.barrio)}</span><span class="tag">${esc(r.tipos.join(" · "))}</span>
+    <span class="tag">${r.precio==="$$$"? "💎 $$$":r.precio==="$$"?"💰 $$":"🪙 $" } · ~$${(r.promedio||0).toLocaleString("es-AR")}</span></div>
+    <div class="why">✨ <b>Por qué:</b> ${why} <span class="mut">Score ${r.score}</span></div>
+    ${r.resenas.slice(0,2).map(x=>`<div class="rev">“${hl(x.t,r.hits)}” — <b>${esc(x.a)} ★${x.r}</b></div>`).join("")}
+    <div class="btns"><a class="btn primary" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(r.nombre+" "+r.barrio+" restaurante")}">📍 Maps</a>
+    <button class="btn" onclick="abrirDetalle('${r.id}')">Ver detalle + reseñas</button>
+    <button class="btn" onclick="similarA('${r.id}')">Quiero algo así</button></div></div></div>`;
+}
+function verTop(forzar=false,shuffle=false){
+  let {top,total,relajada}=agent.recomendar(3);
+  if(shuffle){ const {top:t2}=agent.recomendar(6); top=t2.sort(()=>Math.random()-.5).slice(0,3); }
+  const box=$("results"); box.innerHTML="";
+  if(relajada) box.innerHTML+=`<div class="mut" style="margin-bottom:8px">💡 ${esc(relajada)}</div>`;
+  box.innerHTML+=top.map((r,i)=>cardHTML(r,i,agent.estado.keywords)).join("");
+  const r=agent.resumen();
+  $("resCount").textContent=`${total} coinciden · ${r.barrio} · ${r.tipo} · ${r.precio}`;
+  syncAgentChips();
+  if(forzar){ const p={html:`🎯 Analicé <b>${total} candidatos</b> y rankeé por tus claves (<b>${esc(r.claves)}</b>). Tus 3 ganadores 👆`,quicks:["Otra tanda","Más barato","Reiniciar"]}; addMsg(p.html,"bot",p.quicks);
+    DB.pushHist({q:agent.estado.texto,resumen:`${r.barrio} · ${r.tipo} · ${r.precio} · ${r.claves}`,top:top.map(x=>x.id)}); }
+  updateFavCount();
+}
+function similarA(id){ const r=DB.getById(id); addUser("Quiero algo así: "+r.tipos[0]); agent.estado.tipos=[...r.tipos.slice(0,1)]; verTop(true); }
+
+// ---------- explorar ----------
+function renderTodos(){
+  const fac=DB.facets();
+  if(!$("eBarrio").dataset.init){
+    chipRow("eBarrio",fac.barrios,F.barrios,renderTodos);
+    chipRow("eTipo",fac.tipos,F.tipos,renderTodos);
+    chipRow("ePrecio",["$","$$","$$$"],F.precios,renderTodos);
+    chipRow("eExtra",["terraza","veggie","sin gluten","pet friendly","delivery","vino","vista","reserva"],F.extras,renderTodos);
+    $("eBarrio").dataset.init="1";
+  }
+  const q=($("q").value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  let lista=DB.getAll().filter(r=>{
+    if(F.barrios.size&&!F.barrios.has(r.barrio))return false;
+    if(F.tipos.size&&!r.tipos.some(t=>F.tipos.has(t)))return false;
+    if(F.precios.size&&!F.precios.has(r.precio))return false;
+    if(F.extras.size&&![...F.extras].every(x=> (r.extras.join(" ")+" "+r.keywords.join(" ")+" "+r.ambiente.join(" ")).toLowerCase().includes(x.toLowerCase())))return false;
+    if(parseFloat($("rmin").value)>0&&r.rating<parseFloat($("rmin").value))return false;
+    if(q){ const blob=(r.nombre+" "+r.barrio+" "+r.tipos.join(" ")+" "+r.keywords.join(" ")+" "+r.resenas.map(x=>x.t).join(" ")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); if(!blob.includes(q))return false; }
+    return true;
+  });
+  const s=$("sort").value;
+  if(s==="rating")lista.sort((a,b)=>b.rating-a.rating);
+  else if(s==="barato")lista.sort((a,b)=>(a.promedio||0)-(b.promedio||0));
+  else if(s==="resenas")lista.sort((a,b)=>b.nResenas-a.nResenas);
+  else lista.sort((a,b)=>b.rating-a.rating);
+  $("todosCount").textContent=`${lista.length} restaurantes · DB total ${DB.getAll().length}`;
+  $("gridTodos").innerHTML=lista.map(r=>miniCard(r)).join("")||`<div class="empty">Sin resultados. Probá relajar filtros.</div>`;
+}
+function miniCard(r){
+  const favs=DB.favs();
+  return `<div class="mini"><div class="row"><span style="font-size:34px">${r.emoji||"🍽️"}</span>
+  <div><b>${esc(r.nombre)}</b><div class="mut">★ ${r.rating} (${r.nResenas}) · ${esc(r.barrio)} · ${r.precio}</div></div>
+  <span style="flex:1"></span><span class="fav ${favs.includes(r.id)?"on":""}" onclick="toggleFav('${r.id}')">${favs.includes(r.id)?"❤️":"🤍"}</span></div>
+  <div class="meta"><span class="tag">${esc(r.tipos.join(" · "))}</span><span class="tag">~$${(r.promedio||0).toLocaleString("es-AR")}</span></div>
+  <div class="mut">${esc(r.descripcion||"")}</div>
+  <div class="btns"><button class="btn primary" onclick="abrirDetalle('${r.id}')">Detalle</button>
+  <a class="btn" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(r.nombre+" "+r.barrio)}">Maps</a></div></div>`;
+}
+
+// ---------- favs ----------
+function toggleFav(id){ DB.toggleFav(id); updateFavCount(); verTopLigero(); renderFavs(); if($("view-explorar").classList.contains("active"))renderTodos(); toast("❤️ Favoritos actualizados"); }
+function verTopLigero(){ if($("results").querySelector(".res-card")) verTop(false); }
+function updateFavCount(){ const n=DB.favs().length; $("favCount").textContent=n?`(${n})`:""; }
+function renderFavs(){
+  const favs=DB.favs().map(id=>DB.getById(id)).filter(Boolean);
+  $("gridFavs").innerHTML=favs.length?favs.map(r=>miniCard(r)).join(""):`<div class="empty">Todavía no tenés favoritos. Tocá 🤍 en cualquier resultado.</div>`;
+}
+
+// ---------- historial + stats ----------
+function renderHist(){
+  const all=DB.getAll();
+  $("kpis").innerHTML=`
+    <div><div class="mut">Restaurantes</div><b>${all.length}</b></div>
+    <div><div class="mut">Rating prom.</div><b>${(all.reduce((s,r)=>s+r.rating,0)/all.length).toFixed(1)} ★</b></div>
+    <div><div class="mut">Barrios</div><b>${new Set(all.map(r=>r.barrio)).size}</b></div>
+    <div><div class="mut">Consultas</div><b>${DB.hist().length}</b></div>
+    <div><div class="mut">Favoritos</div><b>${DB.favs().length}</b></div>`;
+  const h=DB.hist();
+  $("histList").innerHTML=h.length?h.map(x=>`<div class="rev">“${esc(x.q||x.resumen)}” → <b>${x.top.map(id=>esc(DB.getById(id)?.nombre||id)).join(" · ")}</b><div class="mut">${new Date(x.fecha).toLocaleString("es-AR")}</div></div>`).join(""):`<div class="empty">Sin consultas todavía. Usá el agente.</div>`;
+}
+function limpiarHist(){ DB.clearHist(); renderHist(); }
+
+// ---------- detalle + reseñas ----------
+function abrirDetalle(id){
+  const r=DB.getById(id); if(!r)return;
+  $("modalBox").innerHTML=`
+    <div class="row"><span style="font-size:46px">${r.emoji}</span><div><h2 style="margin:0">${esc(r.nombre)}</h2>
+    <div class="mut">★ ${r.rating} · ${r.nResenas} reseñas · 📍 ${esc(r.direccion||r.barrio)} · ${esc(r.horario||"")}</div></div></div>
+    <div class="meta"><span class="tag">📍 ${esc(r.barrio)}</span><span class="tag">${esc(r.tipos.join(" · "))}</span><span class="tag">${r.precio} ~$${(r.promedio||0).toLocaleString("es-AR")}</span>${r.ambiente.map(a=>`<span class="tag">🎭 ${esc(a)}</span>`).join("")}${r.extras.map(e=>`<span class="tag">✓ ${esc(e)}</span>`).join("")}</div>
+    <p>${esc(r.descripcion||"")}</p>
+    <h4>💬 Reseñas (${r.resenas.length})</h4>
+    ${r.resenas.map(x=>`<div class="rev">“${esc(x.t)}” — <b>${esc(x.a)} ★${x.r}</b> <span class="mut">${esc(x.f||"")}</span></div>`).join("")}
+    <h4>✍️ Dejá tu reseña (alimenta al agente)</h4>
+    <div class="row"><select id="nr"><option value="5">★★★★★ 5</option><option value="4">★★★★ 4</option><option value="3">★★★ 3</option></select>
+    <input id="nt" placeholder="Ej: la provoleta jugosa, terraza hermosa…" style="flex:1;min-width:200px"></div>
+    <div class="btns"><button class="btn acc" onclick="guardarResena('${r.id}')">Publicar reseña</button>
+    <a class="btn primary" target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(r.nombre+" "+r.barrio)}">📍 Abrir en Maps</a>
+    <button class="btn" onclick="cerrarModal()">Cerrar</button></div>`;
+  $("modal").classList.add("open");
+}
+function guardarResena(id){ const t=$("nt").value.trim(); if(!t){toast("Escribí la reseña primero");return;} DB.addReview(id,{t,r:parseInt($("nr").value)}); cerrarModal(); toast("✅ ¡Reseña guardada! Ya influye en el ranking"); verTopLigero(); }
+function cerrarModal(){ $("modal").classList.remove("open"); }
+$("modal").addEventListener("click",e=>{ if(e.target.id==="modal") cerrarModal(); });
+
+// ---------- admin ----------
+function renderAdmin(){
+  const all=DB.getAll();
+  $("dbInfo").textContent=`${all.length} restaurantes (${all.filter(r=>String(r.id).startsWith("c")).length} agregados por vos) · ${all.reduce((s,r)=>s+r.resenas.length,0)} reseñas totales`;
+  $("admTable").innerHTML=all.map(r=>`<tr><td>${r.emoji} ${esc(r.nombre)}</td><td>${esc(r.barrio)}</td><td>★${r.rating}</td><td>${String(r.id).startsWith("c")?`<button class="btn" onclick="borrarRest('${r.id}')">Borrar</button>`:`<span class="mut">seed</span>`}</td></tr>`).join("");
+}
+function agregarRest(){
+  const g=id=>$(id).value.trim();
+  if(!g("aNombre")||!g("aBarrio")||!g("aTipos")){toast("Completá nombre, barrio y tipos");return;}
+  DB.add({nombre:g("aNombre"),barrio:g("aBarrio"),zona:"Custom",tipos:g("aTipos").split(",").map(s=>s.trim()).filter(Boolean),
+    precio:$("aPrecio").value,promedio:parseInt(g("aProm"))||8000,rating:parseFloat(g("aRating"))||4.2,nResenas:1,
+    direccion:g("aDir"),descripcion:g("aDesc")||"Agregado por el admin.",emoji:"🍽️",
+    ambiente:g("aAmb")?g("aAmb").split(",").map(s=>s.trim()):["moderno"],extras:g("aExt")?g("aExt").split(",").map(s=>s.trim()):[],
+    keywords:g("aKw")?g("aKw").split(",").map(s=>s.trim()):[],resenas:g("aRev")?g("aRev").split("\n").map(t=>({t,a:"Admin",r:5,f:"ahora"})):[{t:"Lugar nuevo en la app.",a:"Admin",r:4,f:"ahora"}]});
+  ["aNombre","aBarrio","aTipos","aProm","aRating","aDir","aDesc","aAmb","aExt","aKw","aRev"].forEach(id=>$(id).value="");
+  renderAdmin(); syncAgentChips(); toast("✅ Agregado a la DB");
+}
+function borrarRest(id){ DB.remove(id); renderAdmin(); toast("Borrado"); }
+function resetDB(){ DB.resetCustom(); renderAdmin(); toast("DB custom limpia"); }
+function exportar(){ const blob=new Blob([DB.exportJSON()],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="saboria-db.json"; a.click(); }
+function importar(ev){ const f=ev.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=()=>{ try{ const n=DB.importJSON(rd.result); renderAdmin(); toast(`✅ Importados ${n}`);}catch{toast("❌ JSON inválido");} }; rd.readAsText(f); }
+
+// ---------- init ----------
+syncAgentChips(); inicioChat(); updateFavCount();
+
+
+/* ===== js/features.js ===== */
+/* SaborIA · Features v3: ruleta, cerca de mí, auth mock, nube, nube de keywords, IA resumen */
+const API = ()=>{
+  const custom=localStorage.getItem("saboria_api_base");
+  if(custom) return custom.replace(/\/$/, "");
+  // en producción el backend sirve el front: usar mismo origen (/api/...)
+  if(location.hostname && location.hostname!=="" && !location.href.startsWith("file:")) return "";
+  return "http://localhost:3001";
+};
+
+// ---- usuario mock (futura auth Google) ----
+function currentUser(){ try{return JSON.parse(localStorage.getItem("saboria_user")||"null");}catch{return null;} }
+function loginMock(){
+  const u={name:"Invitado Foodie",email:"invitado@saboria.app",avatar:"🧑‍🍳",plan:"free"};
+  localStorage.setItem("saboria_user",JSON.stringify(u)); renderUser(); toast("👋 Sesión iniciada (mock). Próximo: Google OAuth");
+}
+function logout(){ localStorage.removeItem("saboria_user"); renderUser(); }
+function renderUser(){
+  const u=currentUser(); const el=$("userBox"); if(!el) return;
+  el.innerHTML=u?`<span>${u.avatar} ${esc(u.name)}</span> <button class="btn" onclick="logout()">Salir</button>`
+    :`<button class="btn primary" onclick="loginMock()">🔑 Entrar (demo)</button> <span class="mut">favs en nube cuando haya backend</span>`;
+}
+
+// ---- ruleta ----
+function ruleta(){
+  const lista=DB.getAll();
+  const box=$("ruletaBox"); box.innerHTML=`<div style="font-size:54px">🎰</div><div class="mut">Girando…</div>`;
+  let i=0; const iv=setInterval(()=>{
+    box.innerHTML=`<div style="font-size:54px">${lista[Math.floor(Math.random()*lista.length)].emoji}</div><div class="mut">${esc(lista[Math.floor(Math.random()*lista.length)].nombre)}…</div>`;
+    if(++i>10){ clearInterval(iv);
+      const g=lista[Math.floor(Math.random()*lista.length)];
+      box.innerHTML=`<div style="font-size:54px">${g.emoji}</div><h3 style="margin:6px 0">${esc(g.nombre)}</h3><div class="mut">★${g.rating} · ${esc(g.barrio)} · ${g.precio}</div>
+      <div class="btns" style="justify-content:center"><button class="btn acc" onclick="abrirDetalle('${g.id}')">Ver y ¡vamos! 🍽️</button><button class="btn" onclick="ruleta()">↻ Otra</button></div>`;
+      DB.pushHist({q:"🎰 ruleta random",resumen:g.nombre,top:[g.id]});
+    }
+  },120);
+}
+
+// ---- cerca de mí ----
+async function cercaDeMi(){
+  const box=$("cercaBox"); box.innerHTML=`<div class="mut">📍 Pidiendo ubicación…</div>`;
+  const pos=await pedirUbicacion();
+  let lista=DB.getAll();
+  if(pos){ lista=enrichWithDist(lista,pos.lat,pos.lng); box.innerHTML=`<div class="mut">📍 A ${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)} · ordenados por distancia</div>`+lista.slice(0,6).map(r=>miniCardCerca(r)).join(""); }
+  else{ box.innerHTML=`<div class="mut">Sin GPS (permiso denegado). Te muestro por barrio + botón Maps con ruta.</div>`+lista.slice(0,6).map(r=>miniCardCerca(r)).join(""); }
+}
+function miniCardCerca(r){
+  return `<div class="mini"><b>${r.emoji} ${esc(r.nombre)}</b><div class="mut">${r._km!=null?`📏 ${r._km.toFixed(1)} km · `:""}★${r.rating} · ${esc(r.barrio)}</div>
+  <div class="btns"><button class="btn primary" onclick="abrirDetalle('${r.id}')">Detalle</button><a class="btn" target="_blank" href="${mapsDir(r)}">🧭 Cómo llegar</a></div></div>`;
+}
+
+// ---- nube de keywords ----
+function renderNube(){
+  const el=$("nube"); if(!el) return;
+  const top=nubeKeywords(DB.getAll());
+  el.innerHTML=top.map(([w,n])=>`<span class="chip" style="font-size:${11+Math.min(n,8)}px" onclick="buscarKeyword('${esc(w)}')">${esc(w)} <span class="mut">×${n}</span></span>`).join("");
+}
+function buscarKeyword(w){ document.querySelector('nav button[data-view="explorar"]').click(); $("q").value=w; renderTodos(); }
+
+// ---- resumen IA en modal detalle (mejora abrirDetalle) ----
+const _abrirDetalle=typeof abrirDetalle!=="undefined"?abrirDetalle:null;
+async function detalleConIA(id){
+  if(_abrirDetalle) _abrirDetalle(id);
+  const r=DB.getById(id); if(!r) return;
+  const box=$("modalBox"); const div=document.createElement("div");
+  div.innerHTML=`<div class="why">🤖 <b>Resumiendo reseñas con IA…</b></div>`; box.appendChild(div);
+  const {txt,fuente}=await resumenIA(r);
+  div.innerHTML=`<div class="why">🤖 <b>Resumen IA (${fuente}):</b> ${esc(txt)}</div>
+  <div class="mut">📍 <a target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(r.nombre+" "+(r.direccion||r.barrio))}">Ver en Google Maps</a> · 🧭 <a target="_blank" href="${mapsDir(r)}">Cómo llegar</a></div>
+  <iframe title="mapa" style="width:100%;height:220px;border:0;border-radius:14px;margin-top:8px" loading="lazy" src="${mapsEmbed(r)}"></iframe>`;
+}
+// re-bindear: las cards llaman a abrirDetalle -> redirigir a IA
+window.abrirDetalle=detalleConIA;
+
+// ---- API base + sync nube ----
+function renderApiBox(){
+  const el=$("apiBox"); if(!el) return;
+  el.innerHTML=`<label>API backend URL</label><div class="row"><input id="apiUrl" style="flex:1" value="${esc(localStorage.getItem("saboria_api_base")||"http://localhost:3001")}"><button class="btn primary" onclick="guardarApi()">Conectar</button><button class="btn" onclick="probarApi()">Probar</button></div><div class="mut" id="apiMsg">El front funciona 100% offline. Si levantás <b>backend/</b>, se habilita OpenAI + nube.</div>`;
+}
+function guardarApi(){ localStorage.setItem("saboria_api_base",$("apiUrl").value.trim()); toast("API guardada"); }
+async function probarApi(){
+  try{ const r=await fetch(API()+"/api/health"); const j=await r.json(); $("apiMsg").textContent=`✅ Conectado: ${j.total} restaurantes en backend · ${j.time}`; }
+  catch{ $("apiMsg").textContent="❌ No responde. Corré: cd backend && npm i && npm start"; }
+}
+
+// init features cuando carga
+window.addEventListener("load",()=>{ renderUser(); renderNube(); renderApiBox(); });
+</script>
+</body>
+</html>

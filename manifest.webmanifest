@@ -1,0 +1,12 @@
+{
+  "name": "SaborIA Pro",
+  "short_name": "SaborIA",
+  "description": "Agente IA para elegir restaurante: filtros + reseñas + 3 ganadores",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0e0e12",
+  "theme_color": "#ff5a3c",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
