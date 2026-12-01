@@ -10,6 +10,7 @@
 <style>
   :root {
     --bg: #0b0c10;
+    --sidebar: #090a0e;
     --surface: #13151d;
     --surface2: #1b1e29;
     --border: rgba(255, 255, 255, 0.09);
@@ -18,38 +19,38 @@
     --txt: #f5f3ef;
     --mut: #9ca3af;
     --ok: #10b981;
-    --radius: 16px;
+    --radius: 14px;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background:
-      radial-gradient(1000px 480px at 8% -5%, rgba(255, 90, 60, 0.16), transparent),
-      radial-gradient(900px 480px at 95% 0%, rgba(255, 182, 39, 0.12), transparent),
-      var(--bg);
+    background: var(--bg);
     color: var(--txt);
     font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
-  .wrap { max-width: 1440px; margin: 0 auto; padding: 14px 20px 40px; }
 
-  /* HEADER */
+  /* TOPBAR */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; flex-wrap: wrap; padding-bottom: 12px;
+    gap: 12px; flex-wrap: wrap; padding: 11px 20px;
+    background: var(--sidebar);
     border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 40;
   }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
   .logo-badge {
-    width: 40px; height: 40px; border-radius: 12px;
+    width: 36px; height: 36px; border-radius: 10px;
     background: linear-gradient(135deg, var(--acc), var(--acc2));
-    display: grid; place-items: center; font-size: 20px;
+    display: grid; place-items: center; font-size: 18px;
   }
   nav { display: flex; gap: 6px; flex-wrap: wrap; }
   nav button {
     background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-    color: var(--txt); border-radius: 999px; padding: 8px 15px;
-    font-size: 13.5px; font-weight: 600; cursor: pointer; transition: .15s;
+    color: var(--txt); border-radius: 999px; padding: 7px 14px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: .15s;
   }
   nav button:hover { background: rgba(255,255,255,0.1); }
   nav button.active { background: var(--txt); color: #0b0c10; border-color: var(--txt); }
@@ -58,58 +59,96 @@
   .user-pill {
     display: flex; align-items: center; gap: 8px;
     background: var(--surface2); border: 1px solid var(--border);
-    padding: 5px 12px; border-radius: 999px; font-size: 13px;
+    padding: 4px 11px; border-radius: 999px; font-size: 13px;
   }
   .avatar {
-    width: 26px; height: 26px; border-radius: 50%;
+    width: 25px; height: 25px; border-radius: 50%;
     background: linear-gradient(135deg, var(--acc), var(--acc2));
     display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
   }
 
   /* VISTAS */
-  .view { display: none; margin-top: 16px; }
+  .view { display: none; flex: 1; }
   .view.active { display: block; }
 
-  /* LAYOUT PRINCIPAL: CHAT GIGANTE PROTAGONISTA */
-  .main-grid {
+  /* LAYOUT TIPO CHATGPT / CLAUDE: SIDEBAR HISTORIAL + CHAT GIGANTE + PANEL RESULTADOS */
+  .workspace {
     display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    gap: 18px;
-    align-items: start;
+    grid-template-columns: 260px 1.65fr 1fr;
+    height: calc(100vh - 61px);
+    overflow: hidden;
   }
-  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: 230px 1fr; height: auto; overflow: visible; }
+    .side-results { grid-column: 1 / -1; max-height: none !important; }
+  }
+  @media (max-width: 768px) {
+    .workspace { grid-template-columns: 1fr; }
+    .chat-sidebar { max-height: 220px; }
   }
 
-  /* CHAT PRINCIPAL */
-  .chat-box {
+  /* SIDEBAR IZQUIERDO DE CHATS GUARDADOS */
+  .chat-sidebar {
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
-    height: calc(100vh - 110px); min-height: 640px; max-height: 860px;
-    padding: 0; overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
-    border: 1px solid rgba(255,255,255,0.12);
+    padding: 12px;
+    overflow: hidden;
+  }
+  .new-chat-btn {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    color: var(--txt); font-weight: 600; font-size: 13.5px;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    transition: .15s;
+  }
+  .new-chat-btn:hover { background: rgba(255,255,255,0.12); border-color: var(--acc); }
+  .sidebar-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .7px;
+    color: var(--mut); margin: 14px 4px 8px; font-weight: 700;
+  }
+  .chat-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+  }
+  .chat-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 9px 10px; border-radius: 9px; cursor: pointer;
+    font-size: 13px; color: #d1d5db; border: 1px solid transparent;
+    transition: .12s;
+  }
+  .chat-item:hover { background: rgba(255,255,255,0.05); }
+  .chat-item.active { background: var(--surface2); border-color: var(--border); color: #fff; font-weight: 600; }
+  .chat-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .chat-del {
+    opacity: 0; background: none; border: 0; color: var(--mut);
+    cursor: pointer; font-size: 13px; padding: 2px 5px; border-radius: 5px;
+  }
+  .chat-item:hover .chat-del { opacity: 1; }
+  .chat-del:hover { color: var(--acc); background: rgba(255,90,60,0.15); }
+
+  /* COLUMNA CENTRAL: CHAT GIGANTE PROTAGONISTA */
+  .chat-main {
+    display: flex; flex-direction: column;
+    height: 100%; overflow: hidden;
+    background: radial-gradient(800px 400px at 50% 0%, rgba(255, 90, 60, 0.08), transparent), var(--bg);
+    border-right: 1px solid var(--border);
   }
   .chat-head {
-    padding: 15px 20px; border-bottom: 1px solid var(--border);
+    padding: 13px 20px; border-bottom: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center;
-    background: rgba(255,255,255,0.025);
+    background: rgba(255,255,255,0.015);
   }
   .status-dot {
-    width: 9px; height: 9px; border-radius: 50%;
+    width: 8px; height: 8px; border-radius: 50%;
     background: var(--ok); box-shadow: 0 0 8px var(--ok); display: inline-block; margin-right: 7px;
   }
   #messages {
-    flex: 1; overflow-y: auto; padding: 20px;
+    flex: 1; overflow-y: auto; padding: 22px 24px;
     display: flex; flex-direction: column; gap: 14px;
   }
   .msg {
-    max-width: 85%; padding: 13px 16px; border-radius: 16px;
-    font-size: 15px; line-height: 1.58; animation: fadeIn .2s ease;
+    max-width: 84%; padding: 13px 16px; border-radius: 16px;
+    font-size: 15px; line-height: 1.58; animation: fadeIn .18s ease;
   }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .bot {
@@ -122,19 +161,19 @@
   }
   .quick { display: flex; flex-wrap: wrap; gap: 7px; }
   .quick button {
-    background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
     color: var(--txt); border-radius: 999px; padding: 7px 13px;
-    font-size: 13px; cursor: pointer; transition: .15s;
+    font-size: 12.8px; cursor: pointer; transition: .15s;
   }
   .quick button:hover { background: var(--acc); border-color: var(--acc); color: #fff; }
 
   .chat-in {
-    display: flex; gap: 10px; padding: 15px 18px;
-    border-top: 1px solid var(--border); background: #0e1016;
+    display: flex; gap: 10px; padding: 14px 20px;
+    border-top: 1px solid var(--border); background: var(--sidebar);
   }
   .chat-in input {
     flex: 1; background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 12px; padding: 14px 16px; color: var(--txt);
+    border-radius: 12px; padding: 13px 16px; color: var(--txt);
     font-size: 15px; outline: none;
   }
   .chat-in input:focus { border-color: var(--acc); }
@@ -144,18 +183,23 @@
     padding: 0 22px; cursor: pointer; font-size: 15px;
   }
 
-  /* COLUMNA DERECHA: FILTROS + RESULTADOS */
-  .side-col {
-    display: flex; flex-direction: column; gap: 14px;
-    max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px;
+  /* COLUMNA DERECHA: FILTROS + TOP 3 CON FOTOS */
+  .side-results {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 14px; overflow-y: auto; height: 100%;
+    background: #0d0e14;
   }
-  @media (max-width: 1024px) { .side-col { max-height: none; } }
-
-  .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
   select, input, textarea {
     background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 9px 11px; color: var(--txt);
-    font-size: 13.5px; outline: none; width: 100%;
+    border-radius: 9px; padding: 8px 10px; color: var(--txt);
+    font-size: 13px; outline: none; width: 100%;
   }
   select:focus, input:focus { border-color: var(--acc); }
 
@@ -163,41 +207,41 @@
   .res-card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); overflow: hidden;
-    display: flex; flex-direction: column; transition: .15s;
+    display: flex; flex-direction: column; transition: .15s; flex-shrink: 0;
   }
   .res-card:hover { border-color: rgba(255, 182, 39, 0.4); }
-  .res-img-wrap { position: relative; height: 185px; width: 100%; background: #1d202b; }
+  .res-img-wrap { position: relative; height: 165px; width: 100%; background: #1d202b; }
   .res-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .medal-badge {
-    position: absolute; top: 10px; left: 10px;
-    background: rgba(11, 12, 16, 0.85); backdrop-filter: blur(6px);
-    padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: 12.5px;
+    position: absolute; top: 9px; left: 9px;
+    background: rgba(11, 12, 16, 0.86); backdrop-filter: blur(6px);
+    padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 12px;
     border: 1px solid var(--border);
   }
   .fav-btn {
-    position: absolute; top: 10px; right: 10px;
-    background: rgba(11, 12, 16, 0.85); border: 1px solid var(--border);
-    border-radius: 50%; width: 35px; height: 35px; display: grid; place-items: center;
-    cursor: pointer; font-size: 15px;
+    position: absolute; top: 9px; right: 9px;
+    background: rgba(11, 12, 16, 0.86); border: 1px solid var(--border);
+    border-radius: 50%; width: 33px; height: 33px; display: grid; place-items: center;
+    cursor: pointer; font-size: 14px;
   }
-  .res-body { padding: 14px 16px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; font-size: 12px; color: var(--mut); }
-  .tag { background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px; }
-  .stars { color: var(--acc2); font-weight: 700; }
+  .res-body { padding: 13px 15px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; font-size: 11.8px; color: var(--mut); }
+  .tag { background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 3px 8px; border-radius: 999px; }
+  .stars { color: var(--acc2); font-weight: 700; font-size: 13.5px; }
   .why {
     background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
-    border-radius: 10px; padding: 8px 11px; font-size: 13px; margin: 8px 0;
+    border-radius: 9px; padding: 7px 10px; font-size: 12.5px; margin: 7px 0;
   }
   .rev {
-    font-size: 12.8px; color: #d1d5db; background: rgba(0,0,0,0.28);
-    border-left: 3px solid var(--acc); padding: 6px 10px; border-radius: 0 8px 8px 0;
-    margin: 6px 0; font-style: italic;
+    font-size: 12.3px; color: #d1d5db; background: rgba(0,0,0,0.28);
+    border-left: 3px solid var(--acc); padding: 5px 9px; border-radius: 0 7px 7px 0;
+    margin: 5px 0; font-style: italic;
   }
   mark { background: rgba(255, 182, 39, 0.35); color: #fff; padding: 0 3px; border-radius: 3px; }
 
   /* BOTONES */
   .btn {
-    border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+    border-radius: 9px; padding: 7px 12px; font-size: 12.8px; font-weight: 600;
     cursor: pointer; border: 1px solid var(--border);
     background: rgba(255,255,255,0.06); color: var(--txt);
     text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
@@ -205,29 +249,30 @@
   .btn:hover { background: rgba(255,255,255,0.12); }
   .btn.primary { background: var(--txt); color: #0b0c10; border-color: var(--txt); }
   .btn.acc { background: linear-gradient(135deg, var(--acc), var(--acc2)); border: 0; color: #fff; }
-  .btns { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 
-  /* EXPLORAR / GRID */
-  .gridCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-  .mut { color: var(--mut); font-size: 13px; }
+  /* EXPLORAR / OTRAS PESTAÑAS */
+  .container-pad { max-width: 1340px; margin: 0 auto; padding: 18px 20px 50px; }
+  .gridCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .mut { color: var(--mut); font-size: 12.8px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .empty { border: 1.5px dashed rgba(255,255,255,0.18); border-radius: var(--radius); padding: 26px; text-align: center; color: var(--mut); }
+  .empty { border: 1.5px dashed rgba(255,255,255,0.18); border-radius: var(--radius); padding: 24px; text-align: center; color: var(--mut); font-size: 13.5px; }
 
   /* MODALES */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82);
     display: none; place-items: center; padding: 16px; z-index: 100;
   }
   .modal-bg.open { display: grid; }
   .modal-box {
-    max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto;
+    max-width: 660px; width: 100%; max-height: 90vh; overflow-y: auto;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 20px; padding: 22px;
+    border-radius: 18px; padding: 22px;
   }
-  .modal-sm { max-width: 420px; }
+  .modal-sm { max-width: 410px; }
   .tabs-auth { display: flex; gap: 8px; margin-bottom: 14px; }
   .tabs-auth button {
-    flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+    flex: 1; padding: 9px; border-radius: 9px; border: 1px solid var(--border);
     background: transparent; color: var(--mut); cursor: pointer; font-weight: 700;
   }
   .tabs-auth button.active { background: var(--surface2); color: var(--txt); border-color: var(--acc); }
@@ -240,84 +285,93 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="logo">
-      <div class="logo-badge">🍷</div>
-      <div>SaborIA <span style="font-size:11px;background:rgba(255,255,255,0.08);padding:3px 9px;border-radius:999px;font-weight:600">CABA · 48 Barrios</span></div>
-    </div>
 
-    <nav>
-      <button data-view="chat" class="active">💬 Agente IA</button>
-      <button data-view="explorar">🔎 Explorar (<span id="totalLocalesBadge">65</span>)</button>
-      <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
-      <button data-view="admin">⚙️ Agregar Local</button>
-    </nav>
+<header>
+  <div class="logo">
+    <div class="logo-badge">🍷</div>
+    <div>SaborIA <span style="font-size:11px;background:rgba(255,255,255,0.08);padding:3px 9px;border-radius:999px;font-weight:600">CABA · 48 Barrios</span></div>
+  </div>
 
-    <div class="user-box" id="userArea"></div>
-  </header>
+  <nav>
+    <button data-view="chat" class="active">💬 Agente IA</button>
+    <button data-view="explorar">🔎 Explorar (<span id="totalLocalesBadge">124</span>)</button>
+    <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
+    <button data-view="admin">⚙️ Agregar Local</button>
+  </nav>
 
-  <!-- VISTA 1: AGENTE IA PROTAGONISTA -->
-  <section id="view-chat" class="view active">
-    <div class="main-grid">
-      <!-- CHAT GIGANTE PRINCIPAL -->
-      <div class="card chat-box">
-        <div class="chat-head">
-          <div>
-            <strong><span class="status-dot"></span>SaborIA · Asistente Gastronómico con IA</strong>
-            <div class="mut">Pedime por barrio de CABA, tipo de comida, presupuesto o palabra clave de reseñas</div>
-          </div>
-          <button class="btn" onclick="reiniciarChat()">↺ Nueva charla</button>
+  <div class="user-box" id="userArea"></div>
+</header>
+
+<!-- VISTA 1: WORKSPACE COMPLETO (HISTORIAL LATERAL + CHAT GIGANTE + TOP 3) -->
+<section id="view-chat" class="view active">
+  <div class="workspace">
+    <!-- BARRA LATERAL DE CHATS GUARDADOS -->
+    <aside class="chat-sidebar">
+      <button class="new-chat-btn" onclick="crearNuevoChat()">
+        <span>＋ Nuevo chat</span>
+        <span style="font-size:11px;color:var(--mut)">IA</span>
+      </button>
+      <div class="sidebar-label" id="sidebarUserLabel">Tus conversaciones</div>
+      <div class="chat-list" id="chatHistoryList"></div>
+    </aside>
+
+    <!-- CHAT PRINCIPAL GIGANTE -->
+    <main class="chat-main">
+      <div class="chat-head">
+        <div>
+          <strong><span class="status-dot"></span><span id="currentChatTitle">Nueva consulta gastronómica</span></strong>
+          <div class="mut">Base oficial CABA (124 locales reales) · Todos los 48 barrios</div>
         </div>
-        <div id="messages"></div>
-        <div class="chat-in">
-          <input id="chatInput" placeholder="Ej: Parrilla jugosa en Palermo, pizza barata en Boedo, sushi fresco en Belgrano..." onkeydown="if(event.key==='Enter')enviarChat()">
-          <button onclick="enviarChat()">Enviar ➤</button>
+        <button class="btn" onclick="crearNuevoChat()">↺ Reiniciar</button>
+      </div>
+      <div id="messages"></div>
+      <div class="chat-in">
+        <input id="chatInput" placeholder="Ej: Parrilla en Palermo, bar notable en San Telmo, pizza en Villa Crespo..." onkeydown="if(event.key==='Enter')enviarChat()">
+        <button onclick="enviarChat()">Enviar ➤</button>
+      </div>
+    </main>
+
+    <!-- COLUMNA DERECHA: FILTROS + TOP 3 CON FOTOS -->
+    <aside class="side-results">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <strong>🎛️ Filtros activos</strong>
+          <span class="mut" id="resCount">124 locales</span>
+        </div>
+        <div class="filter-bar">
+          <select id="selBarrio" onchange="aplicarSelects()"><option value="">📍 Todos los barrios (48)</option></select>
+          <select id="selTipo" onchange="aplicarSelects()"><option value="">🍽️ Todas las cocinas</option></select>
+          <select id="selPrecio" onchange="aplicarSelects()">
+            <option value="">💰 Cualquier precio</option>
+            <option value="$">$ Económico (~$6.500)</option>
+            <option value="$$">$$ Medio (~$11.500)</option>
+            <option value="$$$">$$$ Premium ($17.000+)</option>
+          </select>
+          <select id="selExtra" onchange="aplicarSelects()">
+            <option value="">✨ Cualquier extra</option>
+            <option value="terraza">Terraza / Patio</option>
+            <option value="vino">Buena cava / Vino</option>
+            <option value="veggie">Opciones Veggie</option>
+          </select>
         </div>
       </div>
 
-      <!-- PANEL DERECHO: FILTROS + TOP 3 CON FOTOS -->
-      <div class="side-col">
-        <div class="card">
-          <div class="row" style="justify-content:space-between">
-            <strong>🎛️ Filtros sincronizados</strong>
-            <span class="mut" id="resCount">65 locales disponibles</span>
-          </div>
-          <div class="filter-bar">
-            <select id="selBarrio" onchange="aplicarSelects()"><option value="">📍 Todos los barrios (48)</option></select>
-            <select id="selTipo" onchange="aplicarSelects()"><option value="">🍽️ Todas las cocinas</option></select>
-            <select id="selPrecio" onchange="aplicarSelects()">
-              <option value="">💰 Cualquier precio</option>
-              <option value="$">$ Económico (~$6.500)</option>
-              <option value="$$">$$ Medio (~$11.500)</option>
-              <option value="$$$">$$$ Premium ($17.000+)</option>
-            </select>
-            <select id="selExtra" onchange="aplicarSelects()">
-              <option value="">✨ Cualquier extra</option>
-              <option value="terraza">Terraza / Patio</option>
-              <option value="vino">Buena cava / Vino</option>
-              <option value="veggie">Opciones Veggie</option>
-              <option value="pet friendly">Pet Friendly</option>
-              <option value="delivery">Delivery</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="results">
-          <div class="empty">
-            💬 <b>Escribile al agente a la izquierda</b><br><br>
-            Te analiza las reseñas y te devuelve las <b>3 mejores opciones</b> con fotos reales del lugar y explicación detallada.
-          </div>
+      <div id="results">
+        <div class="empty">
+          💬 <b>Escribile al agente en el chat</b><br><br>
+          Busca entre los <b>124 establecimientos reales de CABA</b> y te muestra las <b>3 mejores opciones</b> con foto y reseñas.
         </div>
       </div>
-    </div>
-  </section>
+    </aside>
+  </div>
+</section>
 
-  <!-- VISTA 2: EXPLORAR TODOS LOS LOCALES -->
-  <section id="view-explorar" class="view">
+<!-- VISTA 2: EXPLORAR TODOS -->
+<section id="view-explorar" class="view">
+  <div class="container-pad">
     <div class="card" style="margin-bottom:14px">
       <div class="row">
-        <input id="qExp" placeholder="🔎 Buscar por nombre, barrio, plato o reseña..." style="flex:2;min-width:220px" oninput="renderExplorar()">
+        <input id="qExp" placeholder="🔎 Buscar restaurante, bar notable, calle, barrio o reseña..." style="flex:2;min-width:220px" oninput="renderExplorar()">
         <select id="expBarrio" style="flex:1;min-width:170px" onchange="renderExplorar()"><option value="">Todos los 48 barrios</option></select>
         <select id="expTipo" style="flex:1;min-width:150px" onchange="renderExplorar()"><option value="">Todas las cocinas</option></select>
         <select id="expSort" style="flex:1;min-width:150px" onchange="renderExplorar()">
@@ -329,19 +383,23 @@
       <div class="mut" id="expCount" style="margin-top:8px"></div>
     </div>
     <div class="gridCards" id="gridExplorar"></div>
-  </section>
+  </div>
+</section>
 
-  <!-- VISTA 3: FAVORITOS -->
-  <section id="view-favs" class="view">
+<!-- VISTA 3: FAVORITOS -->
+<section id="view-favs" class="view">
+  <div class="container-pad">
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin:0">❤️ Tus restaurantes guardados</h3>
       <div class="mut" id="favSub">Iniciá sesión para guardar tus favoritos en tu cuenta.</div>
     </div>
     <div class="gridCards" id="gridFavs"></div>
-  </section>
+  </div>
+</section>
 
-  <!-- VISTA 4: AGREGAR RESTAURANTE -->
-  <section id="view-admin" class="view">
+<!-- VISTA 4: AGREGAR LOCAL -->
+<section id="view-admin" class="view">
+  <div class="container-pad">
     <div class="card" style="max-width:640px;margin:0 auto">
       <h3 style="margin:0 0 4px">➕ Cargar nuevo restaurante en CABA</h3>
       <div class="mut" style="margin-bottom:12px">Se suma al instante a la base de datos y al chat de la IA.</div>
@@ -349,7 +407,7 @@
         <input id="aNombre" placeholder="Nombre del restaurante *">
         <div class="row">
           <select id="aBarrio" style="flex:1"></select>
-          <input id="aTipos" placeholder="Cocina (ej: Parrilla, Sushi) *" style="flex:1">
+          <input id="aTipos" placeholder="Cocina (ej: Parrilla, Pizza, Café) *" style="flex:1">
         </div>
         <div class="row">
           <select id="aPrecio" style="flex:1">
@@ -362,14 +420,14 @@
         <input id="aDir" placeholder="Dirección exacta (ej: Av. Santa Fe 3200, CABA)">
         <input id="aFoto" placeholder="URL de foto (opcional, si dejás vacío asigna una automáticamente)">
         <input id="aDesc" placeholder="Descripción breve del lugar">
-        <textarea id="aRev" rows="3" placeholder="Escribí una reseña inicial (ej: Excelente ojo de bife jugoso y terraza divina)"></textarea>
+        <textarea id="aRev" rows="3" placeholder="Reseña inicial del lugar"></textarea>
         <button class="btn acc" onclick="agregarRest()">Guardar restaurante</button>
       </div>
     </div>
-  </section>
-</div>
+  </div>
+</section>
 
-<!-- MODAL DETALLE CON FOTO GRANDE Y RESEÑAS -->
+<!-- MODAL DETALLE CON FOTO Y RESEÑAS -->
 <div id="modalDetalle" class="modal-bg" onclick="if(event.target.id==='modalDetalle')cerrarModales()">
   <div class="modal-box" id="detalleBox"></div>
 </div>
@@ -384,14 +442,14 @@
     <div id="formLogin" style="display:grid;gap:10px">
       <input id="lEmail" type="email" placeholder="Correo electrónico">
       <input id="lPass" type="password" placeholder="Contraseña">
-      <button class="btn acc" onclick="hacerLogin()">Entrar a mi cuenta</button>
+      <button class="btn acc" id="btnLoginSubmit" onclick="hacerLogin()">Entrar a mi cuenta</button>
       <div class="mut" style="text-align:center">¿No tenés cuenta? Tocá <b>Registrarse</b> arriba.</div>
     </div>
     <div id="formReg" style="display:none;gap:10px">
       <input id="rNombre" placeholder="Tu nombre completo">
       <input id="rEmail" type="email" placeholder="Correo electrónico">
       <input id="rPass" type="password" placeholder="Contraseña (mín. 4 caracteres)">
-      <button class="btn acc" onclick="hacerRegistro()">Crear cuenta gratis</button>
+      <button class="btn acc" id="btnRegSubmit" onclick="hacerRegistro()">Crear cuenta gratis</button>
     </div>
   </div>
 </div>
@@ -415,151 +473,204 @@ const BARRIOS_CABA = [
 ];
 
 /* ==========================================================================
-   2. FOTOS REALES POR RUBRO + 65 RESTAURANTES DE TODA CABA
+   2. FOTOS REALES POR RUBRO + LOS 124 ESTABLECIMIENTOS REALES DEL EXCEL
    ========================================================================== */
 const FOTOS = {
   parrilla: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
   parrilla2: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
-  sushi: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=80",
-  sushi2: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=800&q=80",
   pizza: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80",
   pizza2: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80",
   pasta: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80",
   pasta2: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80",
-  burger: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
-  veggie: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
   cafe: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=80",
-  tacos: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80",
-  peruana: "https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=800&q=80",
-  bodegon: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+  bar: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=800&q=80",
+  veggie: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
   mariscos: "https://images.unsplash.com/photo-1534080564583-6be75777b70a?auto=format&fit=crop&w=800&q=80",
-  arabe: "https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=800&q=80"
+  helado: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=800&q=80",
+  bodegon: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+  tango: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80"
 };
 
-const SEED = [
-  {id:"r01",nombre:"Don Julio",barrio:"Palermo",tipos:["Parrilla"],precio:"$$$",promedio:22000,rating:4.9,nResenas:8421,direccion:"Guatemala 4691, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla emblemática con carne madurada de pastura y cava histórica.",extras:["vino"],keywords:["bife de chorizo","jugoso","malbec","carne","premium"],resenas:[{t:"El bife de chorizo más jugoso de Buenos Aires y un malbec inolvidable.",a:"Sofía M.",r:5},{t:"Atención impecable, carne a punto perfecto.",a:"Diego R.",r:5}]},
-  {id:"r02",nombre:"La Cabrera",barrio:"Palermo",tipos:["Parrilla"],precio:"$$",promedio:14500,rating:4.8,nResenas:6102,direccion:"José A. Cabrera 5099, CABA",foto:FOTOS.parrilla2,descripcion:"Cortes clásicos argentinos acompañados de decenas de cazuelas.",extras:["vino","delivery"],keywords:["ojo de bife","jugoso","abundante","guarniciones"],resenas:[{t:"Ojo de bife tierno y porciones súper abundantes con cazuelas.",a:"Martín P.",r:5},{t:"Gran relación calidad-precio en pleno Palermo.",a:"Luz A.",r:4}]},
-  {id:"r03",nombre:"Osaka Palermo",barrio:"Palermo",tipos:["Sushi","Peruana"],precio:"$$$",promedio:19000,rating:4.8,nResenas:3200,direccion:"Soler 5608, CABA",foto:FOTOS.sushi,descripcion:"Fusión nikkei de autor: tiraditos, nigiris flameados y coctelería.",extras:["vino"],keywords:["sushi","fresco","tiradito","nikkei","salmón"],resenas:[{t:"El salmón fresquísimo y los tiraditos nikkei son de otro planeta.",a:"Valen T.",r:5},{t:"Ambiente moderno ideal para una cita.",a:"Kenji S.",r:5}]},
-  {id:"r04",nombre:"Picsa",barrio:"Palermo",tipos:["Pizzería","Italiana"],precio:"$",promedio:7500,rating:4.6,nResenas:2800,direccion:"Nicaragua 4896, CABA",foto:FOTOS.pizza,descripcion:"Pizza porteña de masa madre horneada a leña.",extras:["delivery","veggie"],keywords:["pizza","masa madre","crujiente","muzza"],resenas:[{t:"Masa madre crujiente y aireada, la fugazzeta es espectacular.",a:"Flor H.",r:5},{t:"Rápido, rico y accesible en Palermo.",a:"Tomi D.",r:4}]},
-  {id:"r05",nombre:"El Preferido de Palermo",barrio:"Palermo",tipos:["Bodegón","Argentina"],precio:"$$",promedio:12000,rating:4.7,nResenas:4300,direccion:"Jorge Luis Borges 2108, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón rosado histórico renovado con milanesas, tortilla y vermouth.",extras:["terraza","vino"],keywords:["milanesa","tortilla","vermouth","bodegon"],resenas:[{t:"La milanesa de bife de chorizo y la tortilla babé son sublimes.",a:"Ivo S.",r:5},{t:"Mesas en la vereda con mucha onda.",a:"Delfi C.",r:4}]},
-  {id:"r06",nombre:"Ninina",barrio:"Palermo",tipos:["Café / Brunch","Saludable"],precio:"$$",promedio:8500,rating:4.5,nResenas:2700,direccion:"Gorriti 4738, CABA",foto:FOTOS.cafe,descripcion:"Café de especialidad, pastelería artesanal y brunch todo el día.",extras:["terraza","veggie","pet friendly"],keywords:["cafe","brunch","torta","tranquilo","dulce"],resenas:[{t:"Excelente café de especialidad y carrot cake increíble.",a:"Cande B.",r:5},{t:"Ideal para desayunar o merendar tranquilo.",a:"Nacho F.",r:4}]},
-  {id:"r07",nombre:"Guerrín",barrio:"San Nicolás",tipos:["Pizzería"],precio:"$",promedio:6000,rating:4.7,nResenas:12500,direccion:"Av. Corrientes 1368, CABA",foto:FOTOS.pizza2,descripcion:"Templo histórico de la pizza al molde desde 1932 en Avenida Corrientes.",extras:["delivery"],keywords:["muzza","fugazzeta","barato","abundante","clasico"],resenas:[{t:"La mejor muzza al molde de Corrientes, súper abundante.",a:"Pablo G.",r:5},{t:"Clásico porteño que nunca falla antes del teatro.",a:"Marta S.",r:5}]},
-  {id:"r08",nombre:"El Cuartito",barrio:"Retiro",tipos:["Pizzería"],precio:"$",promedio:6200,rating:4.7,nResenas:9800,direccion:"Talcahuano 937, CABA",foto:FOTOS.pizza,descripcion:"Pizzería mítica de 1934 famosa por su fugazzeta y fainá.",extras:["delivery"],keywords:["fugazzeta","muzza","faina","barato"],resenas:[{t:"La fugazzeta con jamón y morrones es gloria pura.",a:"Esteban L.",r:5},{t:"Atención rápida de mostrador y salón.",a:"Silvia R.",r:5}]},
-  {id:"r09",nombre:"Tanta",barrio:"Retiro",tipos:["Peruana"],precio:"$$",promedio:12000,rating:4.6,nResenas:3100,direccion:"Esmeralda 938, CABA",foto:FOTOS.peruana,descripcion:"Cocina criolla peruana de Gastón Acurio con pisco y ceviches.",extras:["delivery","vino"],keywords:["ceviche","lomo saltado","fresco","picante"],resenas:[{t:"Ceviche súper fresco y lomo saltado con el punto justo.",a:"Lucía V.",r:5},{t:"Porciones generosas y excelente pisco sour.",a:"Andrés M.",r:4}]},
-  {id:"r10",nombre:"La Brigada",barrio:"San Telmo",tipos:["Parrilla"],precio:"$$",promedio:13000,rating:4.7,nResenas:5300,direccion:"Estados Unidos 465, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla tradicional futbolera famosa por cortar la carne con cuchara.",extras:["vino"],keywords:["entraña","provoleta","jugoso","tradicional"],resenas:[{t:"La entraña se corta con cuchara y la provoleta es gloriosa.",a:"Jorge C.",r:5},{t:"Mística futbolera y excelente vino.",a:"Ana K.",r:4}]},
-  {id:"r11",nombre:"El Desnivel",barrio:"San Telmo",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7500,rating:4.5,nResenas:4900,direccion:"Defensa 855, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón auténtico con parrilla al paso y platos abundantes.",extras:["delivery"],keywords:["barato","bife","milanesa","abundante","casero"],resenas:[{t:"Precios súper económicos y porciones gigantes.",a:"Rochi F.",r:4},{t:"Auténtico bodegón de San Telmo, cero pretensiones.",a:"John D.",r:5}]},
-  {id:"r12",nombre:"Hierbabuena",barrio:"San Telmo",tipos:["Veggie","Saludable"],precio:"$$",promedio:9500,rating:4.6,nResenas:2400,direccion:"Av. Caseros 454, CABA",foto:FOTOS.veggie,descripcion:"Restaurante orgánico y plant-based sobre el boulevard Caseros.",extras:["terraza","veggie","pet friendly"],keywords:["vegano","saludable","terraza","fresco","sin gluten"],resenas:[{t:"Mesas en la vereda arbolada de Caseros y hamburguesas veganas increíbles.",a:"Juli N.",r:5},{t:"Todo fresco, orgánico y pet friendly.",a:"Belu Q.",r:5}]},
-  {id:"r13",nombre:"Sagardi",barrio:"San Telmo",tipos:["Española"],precio:"$$$",promedio:16500,rating:4.6,nResenas:1900,direccion:"Humberto 1º 319, CABA",foto:FOTOS.mariscos,descripcion:"Asador vasco con barra de pintxos, txuleta y sidra.",extras:["vino"],keywords:["pintxos","española","txuleta","vino"],resenas:[{t:"Barra de pintxos variada y excelente carne madurada.",a:"Aitor G.",r:5},{t:"Ideal para picar algo con buena copa de vino.",a:"Nati E.",r:4}]},
-  {id:"r14",nombre:"Roux",barrio:"Recoleta",tipos:["Autor","Francesa"],precio:"$$$",promedio:18500,rating:4.8,nResenas:1850,direccion:"Peña 2300, CABA",foto:FOTOS.pasta,descripcion:"Bistró de alta cocina mediterránea y francesa en Recoleta.",extras:["vino"],keywords:["romantico","elegante","vino","risotto","autor"],resenas:[{t:"Ideal para aniversario, atención cálida y platos delicados.",a:"Clara B.",r:5},{t:"Excelente cava de vinos y cocina refinada.",a:"Fede Z.",r:5}]},
-  {id:"r15",nombre:"El Sanjuanino",barrio:"Recoleta",tipos:["Bodegón","Argentina"],precio:"$",promedio:7000,rating:4.5,nResenas:4200,direccion:"Posadas 1515, CABA",foto:FOTOS.bodegon,descripcion:"Empanadas al horno de barro, locro y humita tradicional.",extras:["delivery"],keywords:["empanadas","locro","barato","casero"],resenas:[{t:"Las mejores empanadas de carne cortada a cuchillo en Recoleta.",a:"Mati S.",r:5},{t:"Rico, rápido y económico.",a:"Pau R.",r:4}]},
-  {id:"r16",nombre:"La Biela",barrio:"Recoleta",tipos:["Café / Brunch","Argentina"],precio:"$$",promedio:9500,rating:4.4,nResenas:6800,direccion:"Av. Pres. Manuel Quintana 596, CABA",foto:FOTOS.cafe,descripcion:"Café notable histórico frente a Plaza Francia con terraza arbolada.",extras:["terraza"],keywords:["cafe","terraza","clasico","recoleta"],resenas:[{t:"Sentarse bajo el gomero histórico a tomar un café es único.",a:"Horacio M.",r:5},{t:"Clásico porteño tradicional.",a:"Beatriz V.",r:4}]},
-  {id:"r17",nombre:"Narda Comedor",barrio:"Belgrano",tipos:["Saludable","Veggie"],precio:"$$",promedio:10500,rating:4.6,nResenas:3400,direccion:"Mariscal Antonio José de Sucre 664, CABA",foto:FOTOS.veggie,descripcion:"Cocina luminosa enfocada en vegetales de estación y platos reales.",extras:["terraza","veggie","pet friendly"],keywords:["saludable","fresco","ensalada","terraza","vegetales"],resenas:[{t:"Lugar luminoso con terraza, platos frescos y muy sabrosos.",a:"Pau J.",r:5},{t:"Gran opción saludable en Belgrano.",a:"Maru D.",r:4}]},
-  {id:"r18",nombre:"Yuzu Izakaya",barrio:"Belgrano",tipos:["Sushi","Asiática"],precio:"$$",promedio:11000,rating:4.7,nResenas:1600,direccion:"Blanco Encalada 1620, CABA",foto:FOTOS.sushi2,descripcion:"Taberna japonesa con ramen casero, gyozas y sushi fresco.",extras:["delivery"],keywords:["ramen","sushi","fresco","gyozas"],resenas:[{t:"Ramen auténtico y piezas de sushi súper frescas.",a:"Aki N.",r:5},{t:"Excelente precio para la calidad japonesa que tiene.",a:"Flor S.",r:5}]},
-  {id:"r19",nombre:"Fábrica de Tacos",barrio:"Belgrano",tipos:["Mexicana"],precio:"$",promedio:7200,rating:4.4,nResenas:2900,direccion:"Av. Juramento 1666, CABA",foto:FOTOS.tacos,descripcion:"Taquería callejera con tortillas de maíz, guacamole y margaritas.",extras:["delivery"],keywords:["tacos","picante","guacamole","barato"],resenas:[{t:"Tacos al pastor bien sabrosos y salsas picantes de verdad.",a:"Santi O.",r:4},{t:"Ideal para ir con amigos sin gastar de más.",a:"Mica R.",r:4}]},
-  {id:"r20",nombre:"El Pobre Luis",barrio:"Belgrano",tipos:["Parrilla"],precio:"$$",promedio:12500,rating:4.7,nResenas:4600,direccion:"Arribeños 2393, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla uruguaya de culto con pamplonas y achuras.",extras:["vino"],keywords:["pamplona","achuras","asado","jugoso"],resenas:[{t:"La pamplona de pollo y las mollejas son de otro mundo.",a:"Esteban G.",r:5},{t:"Atención rápida y calidad constante.",a:"Rocío B.",r:5}]},
-  {id:"r21",nombre:"Il Matterello",barrio:"La Boca",tipos:["Italiana"],precio:"$$",promedio:10000,rating:4.7,nResenas:3100,direccion:"Martín Rodríguez 517, CABA",foto:FOTOS.pasta2,descripcion:"Pastas artesanales emilianas amasadas a mano en La Boca.",extras:["vino"],keywords:["pasta","sorrentinos","casero","italiana"],resenas:[{t:"Pastas artesanales increíbles, los tortelloni son obligatorios.",a:"Nonna E.",r:5},{t:"Un clásico imperdible de La Boca.",a:"Hugo T.",r:5}]},
-  {id:"r22",nombre:"El Obrero",barrio:"La Boca",tipos:["Bodegón","Parrilla"],precio:"$",promedio:8000,rating:4.6,nResenas:3700,direccion:"Agustín R. Caffarena 64, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón mítico fundado en 1954 con paredes llenas de historia.",extras:["vino"],keywords:["bodegon","milanesa","rabas","barato","clasico"],resenas:[{t:"Rabas tiernas, milanesa napolitana gigante y mística única.",a:"Gustavo P.",r:5},{t:"Auténtico bodegón porteño.",a:"Elena S.",r:5}]},
-  {id:"r23",nombre:"Cabaña Las Lilas",barrio:"Puerto Madero",tipos:["Parrilla"],precio:"$$$",promedio:24000,rating:4.7,nResenas:4800,direccion:"Av. Alicia Moreau de Justo 516, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla de lujo frente al dique con cortes propios y terraza al río.",extras:["terraza","vino"],keywords:["vista","lomo","premium","terraza","vino"],resenas:[{t:"Vista hermosa al dique y cortes de carne de primer nivel.",a:"Carlos H.",r:5},{t:"Servicio de excelencia para una cena especial.",a:"Laura N.",r:5}]},
-  {id:"r24",nombre:"La Parolaccia",barrio:"Puerto Madero",tipos:["Italiana"],precio:"$$$",promedio:17000,rating:4.6,nResenas:5200,direccion:"Av. Alicia Moreau de Justo 1052, CABA",foto:FOTOS.pasta,descripcion:"Cocina italiana clásica con vista al río y pastas caseras.",extras:["terraza","vino"],keywords:["pasta","risotto","italiana","vista"],resenas:[{t:"Muy buenas pastas y excelente atención frente al dique.",a:"Verónica L.",r:5},{t:"Clásico italiano que nunca falla.",a:"Mariano D.",r:4}]},
-  {id:"r25",nombre:"Sarkis",barrio:"Villa Crespo",tipos:["Árabe / Armenia"],precio:"$",promedio:8000,rating:4.8,nResenas:9200,direccion:"Thames 1101, CABA",foto:FOTOS.arabe,descripcion:"Legendario restaurante armenio con keppe, hummus y tabule abundante.",extras:["veggie"],keywords:["arabe","hummus","keppe","abundante","barato"],resenas:[{t:"El keppe crudo y el hummus son insuperables, porciones enormes.",a:"Gaby K.",r:5},{t:"Vale la pena esperar mesa, calidad y precio únicos.",a:"Leo M.",r:5}]},
-  {id:"r26",nombre:"Chuí",barrio:"Villa Crespo",tipos:["Veggie","Pizzería"],precio:"$$",promedio:10500,rating:4.7,nResenas:2100,direccion:"Loyola 1250, CABA",foto:FOTOS.veggie,descripcion:"Jardín selvático escondido con cocina vegetal al horno de barro.",extras:["terraza","veggie","pet friendly"],keywords:["terraza","jardin","veggie","pizza","creativo"],resenas:[{t:"El patio lleno de plantas es mágico y los hongos al horno son top.",a:"Sole F.",r:5},{t:"Ideal para cita o ir con amigos en un jardín único.",a:"Rama K.",r:5}]},
-  {id:"r27",nombre:"Café San Bernardo",barrio:"Villa Crespo",tipos:["Bodegón","Pizzería"],precio:"$",promedio:5500,rating:4.5,nResenas:3800,direccion:"Av. Corrientes 5436, CABA",foto:FOTOS.burger,descripcion:"Bar notable con ping-pong, pool, hamburguesas y empanadas.",extras:["delivery"],keywords:["amigos","barato","birra","empanadas","noche"],resenas:[{t:"Planazo con amigos: ping pong, birra fría y empanadas.",a:"Tati U.",r:5},{t:"Clásico bar notable con mucha onda.",a:"Lean W.",r:4}]},
-  {id:"r28",nombre:"Anchoíta",barrio:"Chacarita",tipos:["Autor","Argentina"],precio:"$$$",promedio:18000,rating:4.9,nResenas:2500,direccion:"Juan Ramírez de Velasco 1520, CABA",foto:FOTOS.bodegon,descripcion:"Cocina argentina contemporánea, charcutería propia y cava de 700 etiquetas.",extras:["vino"],keywords:["autor","vino","embutidos","creativo"],resenas:[{t:"De las mejores experiencias gastronómicas de Chacarita y Buenos Aires.",a:"Seba V.",r:5},{t:"Quesos, charcutería y vinos increíbles.",a:"Camila D.",r:5}]},
-  {id:"r29",nombre:"Donnet",barrio:"Chacarita",tipos:["Veggie"],precio:"$$",promedio:9500,rating:4.7,nResenas:1400,direccion:"Jorge Newbery 4081, CABA",foto:FOTOS.veggie,descripcion:"Cocina 100% basada en hongos y plantas con ambiente íntimo.",extras:["veggie","vino"],keywords:["hongos","vegano","creativo","chacarita"],resenas:[{t:"Platos con hongos increíbles, súper original.",a:"Lola M.",r:5},{t:"Excelente opción vegana en Chacarita.",a:"Tomás R.",r:5}]},
-  {id:"r30",nombre:"Prosciutto",barrio:"Caballito",tipos:["Italiana"],precio:"$$",promedio:9800,rating:4.6,nResenas:2300,direccion:"Av. Pedro Goyena 1463, CABA",foto:FOTOS.pasta,descripcion:"Trattoria italiana moderna sobre el polo gastronómico de Pedro Goyena.",extras:["terraza","vino"],keywords:["pasta","risotto","terraza","caballito"],resenas:[{t:"Excelentes pastas caseras y linda vereda en Pedro Goyena.",a:"Vicky A.",r:5},{t:"Muy buena atención y tiramisú casero.",a:"Bruno Y.",r:4}]},
-  {id:"r31",nombre:"La Farola de Caballito",barrio:"Caballito",tipos:["Bodegón","Pizzería"],precio:"$",promedio:6800,rating:4.4,nResenas:4100,direccion:"Av. Rivadavia 4601, CABA",foto:FOTOS.bodegon,descripcion:"Clásico de barrio famoso por sus milanesas napolitanas gigantes.",extras:["delivery"],keywords:["milanesa","abundante","barato","familiar"],resenas:[{t:"Con una milanesa napolitana comen tres personas.",a:"Damián L.",r:4},{t:"Clásico infalible de Caballito.",a:"Clara P.",r:4}]},
-  {id:"r32",nombre:"El Patio de los Lecheros",barrio:"Caballito",tipos:["Hamburguesería","Parrilla"],precio:"$",promedio:7500,rating:4.4,nResenas:5400,direccion:"Av. Donato Álvarez 175, CABA",foto:FOTOS.burger,descripcion:"Paseo gastronómico al aire libre con foodtrucks, música y mesas comunitarias.",extras:["terraza","pet friendly"],keywords:["aire libre","terraza","amigos","variedad"],resenas:[{t:"Ideal para ir en grupo porque cada uno elige lo que quiere.",a:"Meli R.",r:4},{t:"Muy buen ambiente al aire libre.",a:"Joaquín S.",r:4}]},
-  {id:"r33",nombre:"SushiPop Caballito",barrio:"Caballito",tipos:["Sushi"],precio:"$",promedio:8200,rating:4.3,nResenas:1800,direccion:"Av. Pedro Goyena 650, CABA",foto:FOTOS.sushi,descripcion:"Rolls clásicos y combinados accesibles para comer ahí o pedir.",extras:["delivery"],keywords:["sushi","rolls","barato","caballito"],resenas:[{t:"Buen precio y rolls frescos en Caballito.",a:"Facu B.",r:4},{t:"Entrega rápida y buen sabor.",a:"Sol G.",r:4}]},
-  {id:"r34",nombre:"Lo de Charly",barrio:"Villa Ortúzar",tipos:["Parrilla"],precio:"$",promedio:7200,rating:4.6,nResenas:5200,direccion:"Av. Álvarez Thomas 2101, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla abierta las 24 horas, ícono nocturno porteño.",extras:["delivery"],keywords:["choripan","vacio","barato","noche","parrilla"],resenas:[{t:"Abierto 24hs, el sándwich de vacío es gloria pura.",a:"Nico F.",r:5},{t:"Rápido, barato y siempre fresco.",a:"Gise M.",r:4}]},
-  {id:"r35",nombre:"La Mezzetta",barrio:"Villa Ortúzar",tipos:["Pizzería"],precio:"$",promedio:5000,rating:4.8,nResenas:7100,direccion:"Av. Álvarez Thomas 1321, CABA",foto:FOTOS.pizza2,descripcion:"Pizzería al paso legendaria por su fugazzeta rellena chorreante.",extras:["delivery"],keywords:["fugazzeta","muzza","barato","queso"],resenas:[{t:"La fugazzeta rellena con más queso de toda la ciudad.",a:"Fede O.",r:5},{t:"Se come de parado, barato e inolvidable.",a:"Agus L.",r:5}]},
-  {id:"r36",nombre:"Los Bohemios",barrio:"Almagro",tipos:["Bodegón","Argentina"],precio:"$",promedio:6500,rating:4.5,nResenas:2900,direccion:"Av. Díaz Vélez 4399, CABA",foto:FOTOS.bodegon,descripcion:"Bodegón tradicional de Almagro con platos caseros y precios amigables.",extras:["delivery"],keywords:["casero","barato","milanesa","pasta"],resenas:[{t:"Comida casera de verdad a precios de barrio.",a:"Hernán T.",r:5},{t:"Muy buena atención y platos abundantes.",a:"Silvia K.",r:4}]},
-  {id:"r37",nombre:"Las Violetas",barrio:"Almagro",tipos:["Café / Brunch"],precio:"$$",promedio:9500,rating:4.7,nResenas:8900,direccion:"Av. Rivadavia 3899, CABA",foto:FOTOS.cafe,descripcion:"Confitería histórica con vitrales europeos, masas finas y té completo.",extras:[],keywords:["merienda","cafe","tortas","clasico","almagro"],resenas:[{t:"Los vitrales y la merienda completa son un viaje en el tiempo.",a:"Alicia R.",r:5},{t:"Impecable atención de mozos de oficio.",a:"Roberto F.",r:5}]},
-  {id:"r38",nombre:"Cervecería Strange",barrio:"Colegiales",tipos:["Hamburguesería","Cervecería"],precio:"$",promedio:7800,rating:4.7,nResenas:2100,direccion:"Delgado 658, CABA",foto:FOTOS.burger,descripcion:"Fábrica de cerveza artesanal de culto con burgers y patio.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","patio","terraza","amigos"],resenas:[{t:"Las mejores birras artesanales de CABA y burgers tremendas.",a:"Lucas P.",r:5},{t:"Patio súper cómodo para ir con amigos y perros.",a:"Cata M.",r:5}]},
-  {id:"r39",nombre:"Cantina Pierino",barrio:"Balvanera",tipos:["Italiana","Bodegón"],precio:"$",promedio:7200,rating:4.6,nResenas:3300,direccion:"Lavalle 3499, CABA",foto:FOTOS.pasta2,descripcion:"Cantina histórica del Abasto con pastas caseras y fusilli al fierrito.",extras:["vino"],keywords:["pasta","fusilli","abasto","barato","casero"],resenas:[{t:"Fusilli al fierrito con tuco y pesto espectaculares.",a:"Osvaldo D.",r:5},{t:"Historia viva del Abasto.",a:"Elena M.",r:4}]},
-  {id:"r40",nombre:"Café Margot",barrio:"Boedo",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:6800,rating:4.6,nResenas:4100,direccion:"Av. Boedo 857, CABA",foto:FOTOS.cafe,descripcion:"Bar notable de Boedo famoso por su sándwich de pavita al escabeche.",extras:["vino"],keywords:["pavita","boedo","cafe","notable","barato"],resenas:[{t:"El sándwich de pavita en escabeche es patrimonio porteño.",a:"Raúl C.",r:5},{t:"Mística de tango y café en Boedo.",a:"Mónica P.",r:5}]},
-  {id:"r41",nombre:"Pan y Arte",barrio:"Boedo",tipos:["Argentina","Bodegón"],precio:"$$",promedio:9500,rating:4.6,nResenas:2200,direccion:"Av. Boedo 876, CABA",foto:FOTOS.bodegon,descripcion:"Restaurante regional con empanadas salteñas, humita y peña.",extras:["vino"],keywords:["empanadas","locro","boedo","regional"],resenas:[{t:"Excelentes empanadas y ambiente cálido en Boedo.",a:"César G.",r:5},{t:"Muy buena comida norteña.",a:"Patricia L.",r:4}]},
-  {id:"r42",nombre:"El Galpón de Tacuara",barrio:"Villa Devoto",tipos:["Cervecería","Hamburguesería"],precio:"$",promedio:7600,rating:4.5,nResenas:3600,direccion:"Av. Francisco Beiró 3410, CABA",foto:FOTOS.burger,descripcion:"Cervecería artesanal con patio cervecero y burgers en Devoto.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","devoto","patio"],resenas:[{t:"Gran patio en Devoto y muy buenas IPA.",a:"Tomi V.",r:5},{t:"Ideal para juntarse a la noche.",a:"Luli A.",r:4}]},
-  {id:"r43",nombre:"Alicia",barrio:"Villa Devoto",tipos:["Italiana","Autor"],precio:"$$",promedio:12000,rating:4.7,nResenas:1500,direccion:"Asunción 4102, CABA",foto:FOTOS.pasta,descripcion:"Restaurante de pastas y cocina mediterránea frente a Plaza Arenales.",extras:["terraza","vino"],keywords:["pasta","devoto","terraza","vino"],resenas:[{t:"Hermosa esquina en Devoto con pastas de diez.",a:"Valeria M.",r:5},{t:"Gran servicio y carta de vinos.",a:"Diego P.",r:5}]},
-  {id:"r44",nombre:"Tigre Morado",barrio:"Núñez",tipos:["Peruana","Sushi"],precio:"$$",promedio:12500,rating:4.6,nResenas:1900,direccion:"Av. del Libertador 7400, CABA",foto:FOTOS.peruana,descripcion:"Cevichería y barra nikkei moderna en Núñez.",extras:["terraza","delivery"],keywords:["ceviche","sushi","fresco","nunez"],resenas:[{t:"Ceviche carretillero espectacular y buena barra.",a:"Sofi R.",r:5},{t:"Muy lindo ambiente en Núñez.",a:"Fran G.",r:4}]},
-  {id:"r45",nombre:"Don Benito",barrio:"Villa Urquiza",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7800,rating:4.5,nResenas:2800,direccion:"Av. Triunvirato 4300, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla de barrio con menú ejecutivo y cortes clásicos.",extras:["delivery"],keywords:["parrilla","barato","urquiza","asado"],resenas:[{t:"Muy buena parrilla de barrio en Villa Urquiza.",a:"Carlos M.",r:4},{t:"Precios razonables y buena atención.",a:"Laura D.",r:5}]},
-  {id:"r46",nombre:"Los Orientales",barrio:"Flores",tipos:["Parrilla","Bodegón"],precio:"$",promedio:7000,rating:4.5,nResenas:3100,direccion:"Av. Rivadavia 6700, CABA",foto:FOTOS.bodegon,descripcion:"Parrilla y restaurante clásico del centro de Flores.",extras:["delivery"],keywords:["flores","barato","milanesa","parrilla"],resenas:[{t:"Un clásico de Flores, siempre lleno y abundante.",a:"Martín G.",r:5},{t:"Excelente relación precio calidad.",a:"Ana L.",r:4}]},
-  {id:"r47",nombre:"El Ferroviario",barrio:"Liniers",tipos:["Parrilla","Bodegón"],precio:"$",promedio:8500,rating:4.6,nResenas:6700,direccion:"Av. Reservistas Argentinos 219, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla gigante con cortes XL y precios populares.",extras:["delivery"],keywords:["asado","abundante","barato","vacio","parrilla"],resenas:[{t:"Porciones monstruosas para compartir y carne muy tierna.",a:"Pepe M.",r:5},{t:"El mejor precio-cantidad del oeste porteño.",a:"Nora J.",r:4}]},
-  {id:"r48",nombre:"El Cedrón",barrio:"Mataderos",tipos:["Pizzería","Bodegón"],precio:"$",promedio:6500,rating:4.7,nResenas:5400,direccion:"Av. Juan Bautista Alberdi 6101, CABA",foto:FOTOS.pizza,descripcion:"Pizzería y bar notable histórico en el corazón de Mataderos.",extras:["delivery"],keywords:["pizza","empanadas","mataderos","barato"],resenas:[{t:"La pizza a la piedra y las empanadas fritas son imperdibles.",a:"Héctor B.",r:5},{t:"Patrimonio de Mataderos.",a:"Norma C.",r:5}]},
-  {id:"r49",nombre:"Bar El Progreso",barrio:"Barracas",tipos:["Bodegón","Argentina"],precio:"$",promedio:6800,rating:4.5,nResenas:2400,direccion:"Av. Montes de Oca 1700, CABA",foto:FOTOS.bodegon,descripcion:"Bar notable de 1900 con vermouth, picadas y minutas caseras.",extras:["vino"],keywords:["vermouth","picada","barracas","barato"],resenas:[{t:"Ideal para picada con vermouth en Barracas.",a:"Sergio L.",r:5},{t:"Mucha historia y buena atención.",a:"Claudia M.",r:4}]},
-  {id:"r50",nombre:"Spiagge di Napoli",barrio:"Boedo",tipos:["Italiana","Bodegón"],precio:"$",promedio:7200,rating:4.6,nResenas:4800,direccion:"Av. Independencia 3527, CABA",foto:FOTOS.pasta2,descripcion:"Cantina italiana tradicional con pastas abundantes y precios bajos.",extras:["vino"],keywords:["pasta","ravioles","tuco","barato","abundante"],resenas:[{t:"Los fucciles con estofado son gigantes y riquísimos.",a:"Marcelo T.",r:5},{t:"Cantina clásica porteña.",a:"Susana G.",r:4}]},
-  {id:"r51",nombre:"La Esperanza de los Ascurra",barrio:"Villa Crespo",tipos:["Española","Bodegón"],precio:"$",promedio:7500,rating:4.6,nResenas:3200,direccion:"Av. Corrientes 6004, CABA",foto:FOTOS.mariscos,descripcion:"Vermutería y tapeo español con tortilla, rabas y croquetas.",extras:["terraza","vino"],keywords:["tapas","tortilla","vermouth","rabas"],resenas:[{t:"Tortilla española babé y vermouth tirado de primera.",a:"Julián H.",r:5},{t:"Gran ambiente para ir con amigos.",a:"Camila R.",r:5}]},
-  {id:"r52",nombre:"Bodegón Núñez",barrio:"Núñez",tipos:["Bodegón","Argentina"],precio:"$",promedio:7800,rating:4.5,nResenas:2900,direccion:"Arribeños 3198, CABA",foto:FOTOS.bodegon,descripcion:"Platos caseros gigantes y milanesas para compartir.",extras:["delivery"],keywords:["milanesa","abundante","nunez","barato"],resenas:[{t:"Milanesas gigantes y precios muy justos.",a:"Pablo D.",r:5},{t:"Excelente bodegón de barrio.",a:"Mariana F.",r:4}]},
-  {id:"r53",nombre:"La Conga",barrio:"Balvanera",tipos:["Peruana"],precio:"$",promedio:6500,rating:4.6,nResenas:6100,direccion:"La Rioja 39, CABA",foto:FOTOS.peruana,descripcion:"Restaurante peruano popular famoso por su pollo a la brasa y ceviche abundante.",extras:["delivery"],keywords:["ceviche","pollo","peruana","barato","abundante"],resenas:[{t:"Porciones enormes de ceviche y arroz chaufa a precio regalado.",a:"Kevin M.",r:5},{t:"Siempre lleno porque se come increíble y barato.",a:"Rosa T.",r:5}]},
-  {id:"r54",nombre:"Miramar",barrio:"San Cristóbal",tipos:["Española","Bodegón"],precio:"$$",promedio:9500,rating:4.6,nResenas:3500,direccion:"Av. San Juan 1999, CABA",foto:FOTOS.mariscos,descripcion:"Rotisería y bodegón español histórico con mariscos, rabas y caracoles.",extras:["vino"],keywords:["rabas","mariscos","paella","clasico"],resenas:[{t:"Las mejores rabas y tortilla de San Cristóbal.",a:"Armando P.",r:5},{t:"Bodegón con historia y platos muy bien servidos.",a:"Liliana S.",r:4}]},
-  {id:"r55",nombre:"El Imparcial",barrio:"Monserrat",tipos:["Española","Mariscos"],precio:"$$",promedio:11000,rating:4.5,nResenas:4100,direccion:"Hipólito Yrigoyen 1201, CABA",foto:FOTOS.mariscos,descripcion:"El restaurante más antiguo de Buenos Aires (1860), especialista en paellas y pescados.",extras:["vino"],keywords:["paella","mariscos","pescado","monserrat"],resenas:[{t:"Paella valenciana abundante y servicio clásico.",a:"Enrique G.",r:5},{t:"Un ícono histórico frente a Plaza Congreso.",a:"Marta L.",r:4}]},
-  {id:"r56",nombre:"Los Galgos",barrio:"San Nicolás",tipos:["Café / Brunch","Bodegón"],precio:"$$",promedio:9000,rating:4.6,nResenas:3700,direccion:"Av. Callao 501, CABA",foto:FOTOS.cafe,descripcion:"Bar notable restaurado con vermouth, minutas porteñas y pastelería.",extras:["vino"],keywords:["cafe","vermouth","milanesa","notable"],resenas:[{t:"Hermosa restauración de un café notable, gran comida.",a:"Luciana P.",r:5},{t:"Ideal tanto para desayunar como para cenar.",a:"Mateo R.",r:5}]},
-  {id:"r57",nombre:"El Banderín",barrio:"Almagro",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:6200,rating:4.5,nResenas:2600,direccion:"Guardia Vieja 3601, CABA",foto:FOTOS.cafe,descripcion:"Cafetín tradicional decorado con cientos de banderines de fútbol.",extras:[],keywords:["picada","cafe","futbol","barato","almagro"],resenas:[{t:"Un museo del fútbol en Almagro con buenas picadas.",a:"Diego A.",r:5},{t:"Atención amable y precios accesibles.",a:"Sandra M.",r:4}]},
-  {id:"r58",nombre:"Parrilla Peña",barrio:"San Nicolás",tipos:["Parrilla"],precio:"$$",promedio:11500,rating:4.6,nResenas:3900,direccion:"Rodríguez Peña 682, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla clásica porteña con empanada de cortesía y cortes tiernos.",extras:["vino"],keywords:["bife","empanadas","parrilla","centro"],resenas:[{t:"Te reciben con empanada frita caliente y la carne es tiernísima.",a:"Gonzalo V.",r:5},{t:"Excelente parrilla cerca de Tribunales.",a:"Valeria K.",r:4}]},
-  {id:"r59",nombre:"Cervecería Baum Saavedra",barrio:"Saavedra",tipos:["Cervecería","Hamburguesería"],precio:"$",promedio:7500,rating:4.4,nResenas:2100,direccion:"Av. García del Río 2957, CABA",foto:FOTOS.burger,descripcion:"Cervecería frente al Parque Saavedra con terraza y burgers.",extras:["terraza","pet friendly"],keywords:["birra","hamburguesa","saavedra","terraza"],resenas:[{t:"Linda ubicación frente al parque con buenas birras.",a:"Nicolás C.",r:4},{t:"Muy buenas papas y hamburguesas.",a:"Florencia B.",r:4}]},
-  {id:"r60",nombre:"La Guitarrita",barrio:"Núñez",tipos:["Pizzería"],precio:"$",promedio:6800,rating:4.5,nResenas:4400,direccion:"Cuba 3300, CABA",foto:FOTOS.pizza,descripcion:"Pizzería tradicional de Núñez con fainá crujiente y ambiente futbolero.",extras:["delivery"],keywords:["pizza","muzza","nunez","barato"],resenas:[{t:"Pizza al molde con mucho queso y ambiente familiar.",a:"Sebastián R.",r:5},{t:"Clásico de Núñez desde hace décadas.",a:"Paula G.",r:4}]},
-  {id:"r61",nombre:"Oli Café",barrio:"Colegiales",tipos:["Café / Brunch"],precio:"$$",promedio:9200,rating:4.6,nResenas:1700,direccion:"Costa Rica 6020, CABA",foto:FOTOS.cafe,descripcion:"Panadería de masa madre, laminados y brunch creativo en Colegiales.",extras:["terraza","veggie"],keywords:["brunch","cafe","croissant","colegiales"],resenas:[{t:"Los laminados y platos de brunch son de otro nivel.",a:"Sofía L.",r:5},{t:"Lugar súper luminoso y moderno.",a:"Martín E.",r:4}]},
-  {id:"r62",nombre:"El Mosquito",barrio:"Almagro",tipos:["Parrilla"],precio:"$",promedio:7600,rating:4.5,nResenas:3300,direccion:"Tte. Gral. Juan Domingo Perón 4499, CABA",foto:FOTOS.parrilla,descripcion:"Parrilla de barrio con asado banderita y precios accesibles.",extras:["delivery"],keywords:["asado","parrilla","almagro","barato"],resenas:[{t:"Excelente asado a buen precio en Almagro.",a:"Jorge L.",r:5},{t:"Muy buena atención y porciones generosas.",a:"Carmen R.",r:4}]},
-  {id:"r63",nombre:"Café de García",barrio:"Villa Devoto",tipos:["Bodegón","Café / Brunch"],precio:"$",promedio:7200,rating:4.6,nResenas:3800,direccion:"Sanabria 3302, CABA",foto:FOTOS.cafe,descripcion:"Bar notable de 1927 con picadas legendarias y antigüedades.",extras:["vino"],keywords:["picada","notable","devoto","clasico"],resenas:[{t:"La picada completa es una fiesta y el lugar es un museo.",a:"Rubén M.",r:5},{t:"Imperdible en Villa Devoto.",a:"Graciela P.",r:5}]},
-  {id:"r64",nombre:"Albamonte",barrio:"Chacarita",tipos:["Italiana","Bodegón"],precio:"$$",promedio:10500,rating:4.6,nResenas:4100,direccion:"Av. Corrientes 6735, CABA",foto:FOTOS.pasta,descripcion:"Cantina tradicional frente al parque con pastas, milanesas y pizza.",extras:["vino"],keywords:["pasta","milanesa","chacarita","clasico"],resenas:[{t:"Pastas caseras y servicio tradicional de toda la vida.",a:"Alfredo S.",r:5},{t:"Muy abundante y sabroso.",a:"Mónica D.",r:4}]},
-  {id:"r65",nombre:"Parrilla Don Zoilo",barrio:"Villa Crespo",tipos:["Parrilla"],precio:"$$",promedio:11500,rating:4.6,nResenas:2800,direccion:"Av. Honorio Pueyrredón 1406, CABA",foto:FOTOS.parrilla2,descripcion:"Parrilla clásica de Villa Crespo con cortes jugosos y atención familiar.",extras:["vino","delivery"],keywords:["bife","asado","jugoso","villa crespo"],resenas:[{t:"Cortes tiernos al punto pedido y buena carta de vinos.",a:"Cristian F.",r:5},{t:"Muy recomendable en Villa Crespo.",a:"Natalia V.",r:4}]}
-];
+const RAW_EXCEL = [{"id": "xl001", "nombre": "1893", "barrio": "Villa Crespo", "tipos": ["Pizzería", "Italiana"], "precio": "$$", "promedio": 11000, "rating": 4.4, "nResenas": 450, "direccion": "SCALABRINI ORTIZ 701, CABA", "telefono": "4773-2951", "web": "", "fotoKey": "pizza", "descripcion": "Pizzería a la piedra y cocina italiana tradicional de Villa Crespo.", "extras": [], "keywords": ["pizza", "piedra", "faina", "villa crespo"], "resenas": [{"t": "Excelente pizza a la piedra bien crocante y fainá caliente.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Crespo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl002", "nombre": "Al Carbón", "barrio": "San Nicolás", "tipos": ["Parrilla"], "precio": "$$", "promedio": 12500, "rating": 4.5, "nResenas": 623, "direccion": "RECONQUISTA 875, CABA", "telefono": "4312-5603/04", "web": "", "fotoKey": "parrilla", "descripcion": "Parrilla tradicional en el microcentro porteño con cortes clásicos.", "extras": [], "keywords": ["parrilla", "asado", "bife", "centro"], "resenas": [{"t": "Muy buenos cortes a las brasas en pleno centro.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl003", "nombre": "Alameda Restaurante", "barrio": "Monserrat", "tipos": ["Argentina", "Bodegón"], "precio": "$$", "promedio": 10500, "rating": 4.6, "nResenas": 796, "direccion": "AV. DE MAYO 1201, CABA", "telefono": "4381-2859", "web": "www.alameda-restaurante.com.ar", "fotoKey": "bodegon", "descripcion": "Restaurante clásico sobre Avenida de Mayo con minutas y platos porteños.", "extras": [], "keywords": ["milanesa", "avenida de mayo", "clasico"], "resenas": [{"t": "Atención tradicional y platos abundantes sobre Av. de Mayo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl004", "nombre": "Aldo'S Restoran Vinoteca", "barrio": "Monserrat", "tipos": ["Autor", "Italiana"], "precio": "$$$", "promedio": 18000, "rating": 4.7, "nResenas": 969, "direccion": "MORENO 372, CABA", "telefono": "4343-0823", "web": "www.aldosvinoteca.com", "fotoKey": "pasta", "descripcion": "Restaurante y vinoteca curada por Aldo Graziani con cava subterránea.", "extras": ["vino"], "keywords": ["vino", "malbec", "pasta", "vinoteca", "cava"], "resenas": [{"t": "Impresionante carta de vinos y pastas artesanales de primer nivel.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl005", "nombre": "Anasagasti", "barrio": "Palermo", "tipos": ["Autor", "Bar / Coctelería"], "precio": "$$$", "promedio": 17500, "rating": 4.8, "nResenas": 1142, "direccion": "ANASAGASTI 2067, CABA", "telefono": "15-4412-2487", "web": "http://www.anasagasti.com.ar/", "fotoKey": "bar", "descripcion": "Casona de Palermo con coctelería de autor y tapas gourmet.", "extras": [], "keywords": ["tragos", "cocteleria", "palermo", "moderno"], "resenas": [{"t": "Tragos de autor excelentes en una casona muy linda de Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl006", "nombre": "Angus", "barrio": "Villa Urquiza", "tipos": ["Parrilla"], "precio": "$$", "promedio": 13000, "rating": 4.9, "nResenas": 1315, "direccion": "AVALOS 2184, CABA", "telefono": "4524-5924", "web": "http://www.angusparrilla.com.ar/#/", "fotoKey": "parrilla2", "descripcion": "Parrilla especializada en cortes seleccionados de raza Angus.", "extras": [], "keywords": ["parrilla", "angus", "bife", "jugoso"], "resenas": [{"t": "Cortes de carne muy tiernos y buena relación precio-calidad.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Urquiza, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl007", "nombre": "Angus", "barrio": "Palermo", "tipos": ["Parrilla"], "precio": "$$", "promedio": 13000, "rating": 4.4, "nResenas": 1488, "direccion": "BAEZ 444, CABA", "telefono": "4774-4709", "web": "http://www.angusparrilla.com.ar", "fotoKey": "parrilla2", "descripcion": "Parrilla especializada en cortes seleccionados de raza Angus.", "extras": [], "keywords": ["parrilla", "angus", "bife", "jugoso"], "resenas": [{"t": "Cortes de carne muy tiernos y buena relación precio-calidad.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl008", "nombre": "Anta Helados", "barrio": "Villa Santa Rita", "tipos": ["Heladería / Café"], "precio": "$", "promedio": 5000, "rating": 4.5, "nResenas": 1661, "direccion": "JUAN B. JUSTO 6357, CABA", "telefono": "4674-2222", "web": "", "fotoKey": "helado", "descripcion": "Heladería artesanal tradicional de Villa Santa Rita.", "extras": [], "keywords": ["helado", "dulce", "artesanal", "barato"], "resenas": [{"t": "Helado artesanal cremoso y muy buen dulce de leche.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Santa Rita, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl009", "nombre": "Antigua Tasca De Cuchilleros", "barrio": "San Telmo", "tipos": ["Bodegón", "Tanguería"], "precio": "$$", "promedio": 13500, "rating": 4.6, "nResenas": 1834, "direccion": "CARLOS CALVO 319, CABA", "telefono": "4300-5798", "web": "www.antiguatasca.com.ar", "fotoKey": "bodegon", "descripcion": "Casona histórica de 1734 en San Telmo con platos criollos y tango.", "extras": [], "keywords": ["san telmo", "historia", "tango", "empanadas"], "resenas": [{"t": "Lugar cargado de historia en San Telmo, ideal para cena con espectáculo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl010", "nombre": "Asador Criollo La Estancia", "barrio": "San Nicolás", "tipos": ["Parrilla"], "precio": "$$", "promedio": 14000, "rating": 4.7, "nResenas": 2007, "direccion": "LAVALLE 941, CABA", "telefono": "4326-0025", "web": "www.asadorlaestancia.com.ar", "fotoKey": "parrilla", "descripcion": "Clásico asador criollo a la vista sobre calle Lavalle desde 1965.", "extras": [], "keywords": ["asador", "parrilla", "chivito", "lavalle"], "resenas": [{"t": "El asado al asador en la vidriera es un clásico del centro.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl011", "nombre": "Bar Britanico", "barrio": "San Telmo", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7000, "rating": 4.8, "nResenas": 2180, "direccion": "BRASIL 399, CABA", "telefono": "4361-2107", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable emblemático frente al Parque Lezama en San Telmo.", "extras": [], "keywords": ["bar notable", "cafe", "picada", "parque lezama"], "resenas": [{"t": "Mística porteña pura frente al Parque Lezama, ideal para café o picada.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl012", "nombre": "Bar De Cao", "barrio": "San Cristóbal", "tipos": ["Bar Notable", "Bodegón"], "precio": "$", "promedio": 7800, "rating": 4.9, "nResenas": 2353, "direccion": "INDEPENDENCIA 2400, CABA", "telefono": "4943-3694", "web": "http://www.losnotables.com.ar/bar-de-cao/", "fotoKey": "cafe", "descripcion": "Bar notable de 1915 en San Cristóbal con picadas y vermouth.", "extras": [], "keywords": ["bar notable", "picada", "vermouth", "san cristobal"], "resenas": [{"t": "Excelentes picadas, fiambres y atmósfera de almacén antiguo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Cristóbal, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl013", "nombre": "Bar El Colonial", "barrio": "Monserrat", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 6800, "rating": 4.4, "nResenas": 2526, "direccion": "AV. BELGRANO 599, CABA", "telefono": "4331-9030", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable tradicional en la esquina de Belgrano y Perú.", "extras": [], "keywords": ["bar notable", "cafe", "monserrat", "clasico"], "resenas": [{"t": "Un clásico histórico de Monserrat para desayunar o almorzar.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl014", "nombre": "El Federal", "barrio": "San Telmo", "tipos": ["Bar Notable", "Bodegón"], "precio": "$$", "promedio": 9500, "rating": 4.5, "nResenas": 2699, "direccion": "CARLOS CALVO 599, CABA", "telefono": "4361-7328", "web": "http://www.losnotables.com.ar/bar-el-federal/", "fotoKey": "cafe", "descripcion": "Almacén y bar notable de 1864 en San Telmo con picadas y minutas.", "extras": [], "keywords": ["bar notable", "picada", "san telmo", "vermouth"], "resenas": [{"t": "La picada completa y el ambiente antiguo de 1864 son únicos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl015", "nombre": "Bar La Academia", "barrio": "Balvanera", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 6500, "rating": 4.6, "nResenas": 2872, "direccion": "AV. CALLAO 368, CABA", "telefono": "4372-2765", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable abierto las 24hs con mesas de billar y café.", "extras": [], "keywords": ["billar", "cafe", "bar notable", "noche"], "resenas": [{"t": "Clásico de Callao con mesas de pool, billar y buen café.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Balvanera, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl016", "nombre": "Bar Lavalle", "barrio": "San Nicolás", "tipos": ["Bar Notable", "Pizzería"], "precio": "$", "promedio": 7200, "rating": 4.7, "nResenas": 3045, "direccion": "LAVALLE 1693, CABA", "telefono": "4371-5782", "web": "www.barlavalle.com.ar", "fotoKey": "pizza", "descripcion": "Bar notable con pizza, empanadas y minutas en el centro.", "extras": [], "keywords": ["pizza", "bar notable", "lavalle", "barato"], "resenas": [{"t": "Buena pizza y empanadas en pleno centro porteño.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl017", "nombre": "BAR PALACIO / Museo Fotográfico SIMIK", "barrio": "Chacarita", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7500, "rating": 4.8, "nResenas": 3218, "direccion": "FRAGA 702, CABA", "telefono": "4554-5529", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable y museo de cámaras fotográficas antiguas en Chacarita.", "extras": [], "keywords": ["museo", "cafe", "chacarita", "bar notable"], "resenas": [{"t": "Tomar un café rodeado de cámaras antiguas en Chacarita es una experiencia única.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Chacarita, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl018", "nombre": "Bar Quintino", "barrio": "Boedo", "tipos": ["Bar Notable", "Bodegón"], "precio": "$", "promedio": 7400, "rating": 4.9, "nResenas": 3391, "direccion": "CARLOS CALVO 4002, CABA", "telefono": "4923-5237", "web": "", "fotoKey": "bodegon", "descripcion": "Esquina tradicional de Boedo con platos caseros y tango.", "extras": [], "keywords": ["boedo", "bar notable", "casero", "barato"], "resenas": [{"t": "Auténtico bar de barrio en Boedo con buena comida casera.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Boedo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl019", "nombre": "Bar Seddon", "barrio": "San Telmo", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7500, "rating": 4.4, "nResenas": 3564, "direccion": "DEFENSA 695, CABA", "telefono": "4342-3700", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable artístico en pleno corazón de San Telmo.", "extras": [], "keywords": ["san telmo", "cafe", "bar notable", "defensa"], "resenas": [{"t": "Muy lindo ambiente bohemio sobre la calle Defensa.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl020", "nombre": "Bar Sur", "barrio": "San Telmo", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 22000, "rating": 4.5, "nResenas": 537, "direccion": "ESTADOS UNIDOS 299, CABA", "telefono": "4362-6086", "web": "www.bar-sur.com.ar", "fotoKey": "tango", "descripcion": "Casa de tango íntima e histórica fundada en 1967 en San Telmo.", "extras": [], "keywords": ["tango", "show", "san telmo", "cena"], "resenas": [{"t": "Show de tango íntimo y elegante en una esquina clásica de San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl021", "nombre": "Barbaro Bar", "barrio": "Retiro", "tipos": ["Bar / Coctelería", "Bodegón"], "precio": "$$", "promedio": 10500, "rating": 4.6, "nResenas": 710, "direccion": "TRES SARGENTOS 415, CABA", "telefono": "4311-6856", "web": "www.barbarobar.com", "fotoKey": "bar", "descripcion": "Histórico bar de artistas en Retiro con tragos y minutas.", "extras": [], "keywords": ["tragos", "retiro", "bar", "clasico"], "resenas": [{"t": "Mucha historia artística, buenos tragos y ambiente descontracturado.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl022", "nombre": "Barbería La Época", "barrio": "Caballito", "tipos": ["Bar / Coctelería", "Café / Brunch"], "precio": "$$", "promedio": 9500, "rating": 4.7, "nResenas": 883, "direccion": "GUAYAQUIL 877, CABA", "telefono": "4903-7799", "web": "", "fotoKey": "bar", "descripcion": "Barbería antigua y bar temático en Caballito.", "extras": [], "keywords": ["caballito", "bar", "tragos", "tematico"], "resenas": [{"t": "Lugar súper original en Caballito con estética vintage.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Caballito, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl023", "nombre": "Baum San Telmo", "barrio": "Monserrat", "tipos": ["Cervecería", "Hamburguesería"], "precio": "$", "promedio": 8500, "rating": 4.8, "nResenas": 1056, "direccion": "PASAJE 5 DE JULIO 412, CABA", "telefono": "4342-4799", "web": "http://cervezabaum.com/franquicias", "fotoKey": "bar", "descripcion": "Cervecería artesanal con patio, tapas y hamburguesas.", "extras": ["terraza"], "keywords": ["birra", "cerveza", "hamburguesa", "patio"], "resenas": [{"t": "Muy buenas cervezas artesanales y hamburguesas en San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl024", "nombre": "Bebop Club", "barrio": "Monserrat", "tipos": ["Autor", "Bar / Coctelería"], "precio": "$$$", "promedio": 17000, "rating": 4.9, "nResenas": 1229, "direccion": "MORENO 364, CABA", "telefono": "4334-2380 43313409", "web": "www.bebopclub.com.ar", "fotoKey": "bar", "descripcion": "Club de jazz de primer nivel con cena y coctelería.", "extras": [], "keywords": ["jazz", "musica", "tragos", "cena"], "resenas": [{"t": "Excelente música en vivo acompañada de buena comida y tragos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl025", "nombre": "Bio Solo Orgánico", "barrio": "Palermo", "tipos": ["Veggie", "Saludable"], "precio": "$$", "promedio": 11500, "rating": 4.4, "nResenas": 1402, "direccion": "HUMBOLDT 2192, CABA", "telefono": "4774-3880", "web": "http://biorestaurant.com.ar/", "fotoKey": "veggie", "descripcion": "Primer restaurante orgánico certificado de Buenos Aires en Palermo.", "extras": ["veggie"], "keywords": ["organico", "vegano", "saludable", "veggie", "palermo"], "resenas": [{"t": "Comida orgánica fresca, sabrosa y muy bien presentada.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl026", "nombre": "Blonda", "barrio": "Palermo", "tipos": ["Argentina", "Autor"], "precio": "$$", "promedio": 12500, "rating": 4.5, "nResenas": 1575, "direccion": "ANDRÉS ARGUIBEL 2822, CABA", "telefono": "4775-3576", "web": "www.blonda.com.ar", "fotoKey": "bodegon", "descripcion": "Restaurante moderno en Las Cañitas con cocina porteña contemporánea.", "extras": [], "keywords": ["palermo", "canitas", "moderno", "carne"], "resenas": [{"t": "Muy lindo ambiente en Las Cañitas y platos bien ejecutados.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl027", "nombre": "Broccolino Ristorante Italiano", "barrio": "San Nicolás", "tipos": ["Italiana"], "precio": "$$", "promedio": 12000, "rating": 4.6, "nResenas": 1748, "direccion": "ESMERALDA 776, CABA", "telefono": "4322-9848", "web": "http://www.broccolino.com.ar/", "fotoKey": "pasta", "descripcion": "Clásico restaurante italiano del centro fundado en 1985.", "extras": [], "keywords": ["italiana", "pasta", "risotto", "centro"], "resenas": [{"t": "Pastas italianas auténticas y servicio de mozos clásicos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl028", "nombre": "Buller", "barrio": "Recoleta", "tipos": ["Cervecería", "Hamburguesería"], "precio": "$$", "promedio": 10000, "rating": 4.7, "nResenas": 1921, "direccion": "PTE. ROBERTO M. ORTIZ 1827, CABA", "telefono": "4313-0287", "web": "www.bullerpub.com", "fotoKey": "bar", "descripcion": "Fábrica de cerveza artesanal frente al Cementerio de Recoleta con terraza.", "extras": ["terraza"], "keywords": ["birra", "terraza", "hamburguesa", "recoleta"], "resenas": [{"t": "Gran terraza con vista en Recoleta y excelente cerveza artesanal.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Recoleta, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl029", "nombre": "Cabaña Las Lilas", "barrio": "Puerto Madero", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 25000, "rating": 4.8, "nResenas": 2094, "direccion": "ALICIA M. DE JUSTO 516, CABA", "telefono": "4313-1336", "web": "www.restaurantlaslilas.com.ar", "fotoKey": "parrilla", "descripcion": "Parrilla premium frente al dique en Puerto Madero.", "extras": ["vino"], "keywords": ["parrilla", "puerto madero", "lomo", "vista", "vino"], "resenas": [{"t": "Cortes de carne excepcionales con vista al dique de Puerto Madero.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl030", "nombre": "Café Cortazar", "barrio": "Palermo", "tipos": ["Café / Brunch", "Bodegón"], "precio": "$$", "promedio": 9000, "rating": 4.9, "nResenas": 2267, "direccion": "JOSÉ ANTONIO CABRERA 3799, CABA", "telefono": "4863-2120", "web": "http://www.cafecortazar.com.ar/", "fotoKey": "cafe", "descripcion": "Café temático dedicado a Julio Cortázar en Palermo.", "extras": [], "keywords": ["cafe", "cortazar", "palermo", "libros"], "resenas": [{"t": "Muy lindo café literario en Palermo con buenas opciones para almorzar.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl031", "nombre": "Café De Garcia", "barrio": "Villa Devoto", "tipos": ["Bar Notable", "Bodegón"], "precio": "$", "promedio": 8000, "rating": 4.4, "nResenas": 2440, "direccion": "SANABRIA 3302, CABA", "telefono": "4501-5912", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable de 1927 en Villa Devoto famoso por sus picadas.", "extras": [], "keywords": ["picada", "bar notable", "devoto", "clasico"], "resenas": [{"t": "La picada completa de Café de García es legendaria en Devoto.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Devoto, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl032", "nombre": "Café De La Esquina", "barrio": "Belgrano", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7800, "rating": 4.5, "nResenas": 2613, "direccion": "AV. DEL LIBERTADOR 6196, CABA", "telefono": "4782-903800", "web": "http://cafedelaesquinabelgrano.blogspot.com.ar/", "fotoKey": "cafe", "descripcion": "Bar notable tradicional de Belgrano sobre Av. del Libertador.", "extras": [], "keywords": ["belgrano", "cafe", "bar notable", "libertador"], "resenas": [{"t": "Clásico punto de encuentro en Belgrano para café y minutas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Belgrano, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl033", "nombre": "Café De La U", "barrio": "Villa Urquiza", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7200, "rating": 4.6, "nResenas": 2786, "direccion": "AV. TRIUNVIRATO 4801, CABA", "telefono": "4521-9076", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable de Villa Urquiza frente a la estación.", "extras": [], "keywords": ["urquiza", "cafe", "bar notable", "barato"], "resenas": [{"t": "Esquina histórica de Villa Urquiza con ambiente tanguero y buen café.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Urquiza, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl034", "nombre": "La Poesía", "barrio": "San Telmo", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$$", "promedio": 9200, "rating": 4.7, "nResenas": 2959, "direccion": "CHILE 502, CABA", "telefono": "4300-7340", "web": "http://www.losnotables.com.ar/cafe-la-poesia/", "fotoKey": "cafe", "descripcion": "Bar notable fundado por Rubén Derlis en una esquina adoquinada de San Telmo.", "extras": [], "keywords": ["san telmo", "cafe", "bar notable", "picada"], "resenas": [{"t": "Esquina encantadora de San Telmo ideal para merendar o picar algo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl035", "nombre": "Cafe Margot", "barrio": "Boedo", "tipos": ["Bar Notable", "Bodegón"], "precio": "$", "promedio": 7800, "rating": 4.8, "nResenas": 3132, "direccion": "BOEDO 857, CABA", "telefono": "4957-0001", "web": "http://www.losnotables.com.ar/cafe-margot/", "fotoKey": "cafe", "descripcion": "Bar notable de Boedo famoso por su sándwich de pavita en escabeche.", "extras": [], "keywords": ["boedo", "pavita", "bar notable", "cafe"], "resenas": [{"t": "El sándwich de pavita en escabeche y el ambiente de Boedo son únicos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Boedo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl036", "nombre": "Café Mar Azul", "barrio": "San Nicolás", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 6500, "rating": 4.9, "nResenas": 3305, "direccion": "TUCUMÁN 1700, CABA", "telefono": "5811-4347/4374-0307", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable tradicional en la zona de Tribunales.", "extras": [], "keywords": ["tribunales", "cafe", "bar notable", "barato"], "resenas": [{"t": "Clásico café de Tribunales con atención rápida y precios accesibles.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl037", "nombre": "Café Nostalgia Bar", "barrio": "Palermo", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7500, "rating": 4.4, "nResenas": 3478, "direccion": "SOLER 3599, CABA", "telefono": "4963-0903", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable íntimo y bohemio en Palermo.", "extras": [], "keywords": ["palermo", "cafe", "bar notable", "tranquilo"], "resenas": [{"t": "Rincón tranquilo y con historia en medio de Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl038", "nombre": "Café Victoria", "barrio": "Monserrat", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 6800, "rating": 4.5, "nResenas": 451, "direccion": "AV. ENTRE RÍOS 114, CABA", "telefono": "4372-2754", "web": "", "fotoKey": "cafe", "descripcion": "Bar notable tradicional frente al Congreso.", "extras": [], "keywords": ["congreso", "cafe", "bar notable", "monserrat"], "resenas": [{"t": "Ideal para un café o almuerzo rápido cerca del Congreso.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl039", "nombre": "Campobravo", "barrio": "Palermo", "tipos": ["Parrilla"], "precio": "$$", "promedio": 14500, "rating": 4.6, "nResenas": 624, "direccion": "BAEZ 292, CABA", "telefono": "4514-5820", "web": "https://www.campobravo.com.ar", "fotoKey": "parrilla2", "descripcion": "Parrilla moderna con cortes premium en Las Cañitas y Palermo.", "extras": ["vino"], "keywords": ["parrilla", "bife", "palermo", "vino"], "resenas": [{"t": "Muy buena parrilla moderna con cortes tiernos y buena carta de vinos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl040", "nombre": "Campobravo Honduras", "barrio": "Palermo", "tipos": ["Parrilla"], "precio": "$$", "promedio": 14500, "rating": 4.7, "nResenas": 797, "direccion": "HONDURAS 5600, CABA", "telefono": "4576-5460", "web": "https://www.campobravo.com.ar", "fotoKey": "parrilla", "descripcion": "Parrilla contemporánea en pleno Palermo Soho con patio.", "extras": ["terraza"], "keywords": ["parrilla", "palermo", "terraza", "carne"], "resenas": [{"t": "Excelente ojo de bife y lindo patio en Palermo Soho.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl041", "nombre": "Castelar Hotel & Spa", "barrio": "Monserrat", "tipos": ["Café / Brunch", "Argentina"], "precio": "$$", "promedio": 11000, "rating": 4.8, "nResenas": 970, "direccion": "AV. DE MAYO 1152, CABA", "telefono": "4383-5000/9", "web": "www.castelarhotel.com.ar", "fotoKey": "cafe", "descripcion": "Salón histórico sobre Avenida de Mayo.", "extras": [], "keywords": ["avenida de mayo", "cafe", "clasico", "monserrat"], "resenas": [{"t": "Elegancia clásica porteña en plena Avenida de Mayo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl042", "nombre": "Cátulo Tango", "barrio": "Balvanera", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 23000, "rating": 4.9, "nResenas": 1143, "direccion": "ZELAYA 3080, CABA", "telefono": "4106-4511", "web": "www.catulotango.com", "fotoKey": "tango", "descripcion": "Cena show de tango en el barrio del Abasto.", "extras": [], "keywords": ["tango", "abasto", "show", "cena"], "resenas": [{"t": "Gran espectáculo de tango con cena completa en el Abasto.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Balvanera, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl043", "nombre": "Celta Bar", "barrio": "San Nicolás", "tipos": ["Bar Notable", "Bodegón"], "precio": "$$", "promedio": 9500, "rating": 4.4, "nResenas": 1316, "direccion": "SARMIENTO 1702, CABA", "telefono": "7371-7338", "web": "http://www.losnotables.com.ar/celta-bar/", "fotoKey": "cafe", "descripcion": "Bar notable con música en vivo en el sótano y picadas.", "extras": [], "keywords": ["bar notable", "musica", "picada", "centro"], "resenas": [{"t": "Gran ambiente, picadas generosas y shows íntimos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl044", "nombre": "Cervecería López", "barrio": "Villa Ortúzar", "tipos": ["Bodegón", "Cervecería"], "precio": "$$", "promedio": 10500, "rating": 4.5, "nResenas": 1489, "direccion": "ÁLVAREZ THOMAS 2136, CABA", "telefono": "4552-0275", "web": "http://www.cervecerialopez.com/", "fotoKey": "bodegon", "descripcion": "Clásica cervecería y restaurante de Villa Ortúzar desde 1933.", "extras": [], "keywords": ["cerveza", "milanesa", "ortuzar", "abundante"], "resenas": [{"t": "Chopps helados y platos súper abundantes para compartir.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Ortúzar, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl045", "nombre": "Chiquilín", "barrio": "San Nicolás", "tipos": ["Bodegón", "Parrilla"], "precio": "$$", "promedio": 12500, "rating": 4.6, "nResenas": 1662, "direccion": "MONTEVIDEO 321, CABA", "telefono": "4371-1652", "web": "http://www.chiquin.com.ar/", "fotoKey": "bodegon", "descripcion": "Restaurante histórico de 1926 en el centro porteño.", "extras": [], "keywords": ["bodegon", "pasta", "parrilla", "centro"], "resenas": [{"t": "Clásico porteño con historia tanguera y muy buena cocina.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl046", "nombre": "Complejo Tango", "barrio": "Balvanera", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 22000, "rating": 4.7, "nResenas": 1835, "direccion": "AV. BELGRANO 2608, CABA", "telefono": "4941-1119", "web": "www.complejotango.com.ar", "fotoKey": "tango", "descripcion": "Casa de tango con clases y cena show en Balvanera.", "extras": [], "keywords": ["tango", "show", "cena", "balvanera"], "resenas": [{"t": "Excelente cena show de tango tradicional.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Balvanera, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl047", "nombre": "Confitería London City", "barrio": "Monserrat", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 8000, "rating": 4.8, "nResenas": 2008, "direccion": "AV. DE MAYO 599, CABA", "telefono": "4342-9057", "web": "", "fotoKey": "cafe", "descripcion": "Confitería histórica de Av. de Mayo donde escribía Julio Cortázar.", "extras": [], "keywords": ["cafe", "cortazar", "avenida de mayo", "bar notable"], "resenas": [{"t": "Icónica confitería porteña, ideal para café con medialunas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl048", "nombre": "Dario Gualtieri Bistro", "barrio": "Palermo", "tipos": ["Autor"], "precio": "$$$", "promedio": 21000, "rating": 4.9, "nResenas": 2181, "direccion": "ARMENIA 1378, CABA", "telefono": "4773-7790", "web": "", "fotoKey": "pasta", "descripcion": "Bistró de alta cocina de autor en Palermo.", "extras": [], "keywords": ["autor", "gourmet", "degustacion", "palermo"], "resenas": [{"t": "Cocina de autor refinada y creativa de primer nivel.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl049", "nombre": "Delicious", "barrio": "Recoleta", "tipos": ["Saludable", "Café / Brunch"], "precio": "$$", "promedio": 9000, "rating": 4.4, "nResenas": 2354, "direccion": "LAPRIDA 2015, CABA", "telefono": "4803-1151", "web": "", "fotoKey": "veggie", "descripcion": "Propuesta saludable y fresca en Recoleta.", "extras": [], "keywords": ["saludable", "recoleta", "fresco", "ensalada"], "resenas": [{"t": "Opciones frescas y livianas en Recoleta.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Recoleta, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl050", "nombre": "Desnivel", "barrio": "San Telmo", "tipos": ["Parrilla", "Bodegón"], "precio": "$", "promedio": 8000, "rating": 4.5, "nResenas": 2527, "direccion": "DEFENSA 855, CABA", "telefono": "4307-2489", "web": "", "fotoKey": "parrilla", "descripcion": "Bodegón y parrilla emblemática de la calle Defensa en San Telmo.", "extras": [], "keywords": ["parrilla", "barato", "san telmo", "bife", "abundante"], "resenas": [{"t": "Bife a caballo gigante y precios súper accesibles en San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl051", "nombre": "Despacho De Sabores", "barrio": "Palermo", "tipos": ["Argentina", "Saludable"], "precio": "$$", "promedio": 10500, "rating": 4.6, "nResenas": 2700, "direccion": "BONPLAND 1617, CABA", "telefono": "4774-2510", "web": "www.despachodesabores.com", "fotoKey": "veggie", "descripcion": "Cocina casera y natural en Palermo Hollywood.", "extras": [], "keywords": ["casero", "palermo", "fresco", "almuerzo"], "resenas": [{"t": "Platos caseros con ingredientes frescos en Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl052", "nombre": "Diecci Helados", "barrio": "Villa Devoto", "tipos": ["Heladería / Café"], "precio": "$", "promedio": 5500, "rating": 4.7, "nResenas": 2873, "direccion": "GUALEGUAYCHÚ 3405, CABA", "telefono": "4504-5050", "web": "http://www.dieccihelados.com.ar/", "fotoKey": "helado", "descripcion": "Heladería artesanal destacada en Villa Devoto.", "extras": [], "keywords": ["helado", "devoto", "dulce", "artesanal"], "resenas": [{"t": "Uno de los mejores helados artesanales de Villa Devoto.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Devoto, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl053", "nombre": "Don Carlos", "barrio": "Almagro", "tipos": ["Bodegón", "Italiana"], "precio": "$$$", "promedio": 16000, "rating": 4.8, "nResenas": 3046, "direccion": "BILLINGHURST 450, CABA", "telefono": "4864-5208 / 3162", "web": "http://doncarlos.com.ar/", "fotoKey": "pasta2", "descripcion": "Bodegón icónico de Almagro sin carta, atendido por su dueño.", "extras": [], "keywords": ["bodegon", "almagro", "pasta", "abundante"], "resenas": [{"t": "Experiencia única en Almagro con platos caseros inolvidables.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Almagro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl054", "nombre": "Don Ernesto", "barrio": "San Telmo", "tipos": ["Bodegón", "Parrilla"], "precio": "$$", "promedio": 10500, "rating": 4.9, "nResenas": 3219, "direccion": "CARLOS CALVO 375, CABA", "telefono": "4307-6927", "web": "", "fotoKey": "bodegon", "descripcion": "Restaurante tradicional de cocina porteña en San Telmo.", "extras": [], "keywords": ["san telmo", "carne", "casero", "bodegon"], "resenas": [{"t": "Comida casera abundante y atención familiar en San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl055", "nombre": "El Banderín", "barrio": "Almagro", "tipos": ["Bar Notable", "Bodegón"], "precio": "$", "promedio": 7200, "rating": 4.4, "nResenas": 3392, "direccion": "GUARDIA VIEJA 3601, CABA", "telefono": "4862-7757", "web": "elbanderin.com.ar", "fotoKey": "cafe", "descripcion": "Cafetín notable de Almagro decorado con cientos de banderines de fútbol.", "extras": [], "keywords": ["futbol", "picada", "almagro", "bar notable"], "resenas": [{"t": "Un museo futbolero en Almagro con vermouth y buenas picadas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Almagro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl056", "nombre": "El Chiste Pizzería", "barrio": "Monserrat", "tipos": ["Pizzería"], "precio": "$", "promedio": 6500, "rating": 4.5, "nResenas": 3565, "direccion": "MORENO 467, CABA", "telefono": "4345-5506", "web": "", "fotoKey": "pizza2", "descripcion": "Pizzería tradicional de Monserrat con empanadas y muzza al molde.", "extras": [], "keywords": ["pizza", "muzza", "monserrat", "barato"], "resenas": [{"t": "Pizza clásica porteña y empanadas sabrosas a buen precio.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl057", "nombre": "El Gato Negro", "barrio": "San Telmo", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$$", "promedio": 9500, "rating": 4.6, "nResenas": 538, "direccion": "AV. CORRIENTES 1669, CABA", "telefono": "4374-1730", "web": "www.donvictoriano.com.ar", "fotoKey": "cafe", "descripcion": "Especiería y café notable de 1928 sobre Av. Corrientes.", "extras": [], "keywords": ["especias", "cafe", "corrientes", "bar notable"], "resenas": [{"t": "Aroma a especias recién molidas y café histórico en Corrientes.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl058", "nombre": "El Gran Paraíso", "barrio": "La Boca", "tipos": ["Parrilla", "Bodegón"], "precio": "$$", "promedio": 11500, "rating": 4.7, "nResenas": 711, "direccion": "GARIBALDI 1428, CABA", "telefono": "4302-1752", "web": "https://granparaiso.com.ar/", "fotoKey": "parrilla2", "descripcion": "Parrilla en un conventillo histórico reciclado de La Boca con patio.", "extras": ["terraza"], "keywords": ["la boca", "parrilla", "patio", "terraza", "asado"], "resenas": [{"t": "Comer asado en el patio de un conventillo histórico de La Boca es único.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en La Boca, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl059", "nombre": "El Imparcial", "barrio": "Monserrat", "tipos": ["Española", "Mariscos"], "precio": "$$", "promedio": 13500, "rating": 4.8, "nResenas": 884, "direccion": "H. YRIGOYEN 1201, CABA", "telefono": "4383-2919/7536", "web": "www.elimparcialbsas.com.ar", "fotoKey": "mariscos", "descripcion": "El restaurante más antiguo de Buenos Aires (1860), famoso por su paella.", "extras": [], "keywords": ["paella", "mariscos", "española", "monserrat"], "resenas": [{"t": "Paella abundante y cocina española tradicional desde 1860.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl060", "nombre": "El Palacio De La Papa Frita", "barrio": "San Nicolás", "tipos": ["Bodegón", "Argentina"], "precio": "$$", "promedio": 11500, "rating": 4.9, "nResenas": 1057, "direccion": "LAVALLE 735, CABA", "telefono": "4322-9047 / 4393-5849", "web": "www.elpalacio-papafrita.com.ar", "fotoKey": "bodegon", "descripcion": "Famoso por sus papas soufflé y bife de lomo en el centro.", "extras": [], "keywords": ["papas souffle", "lomo", "centro", "clasico"], "resenas": [{"t": "Las papas soufflé infladas son un clásico porteño imperdible.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl061", "nombre": "El Palacio De La Papa Frita", "barrio": "San Nicolás", "tipos": ["Bodegón", "Argentina"], "precio": "$$", "promedio": 11500, "rating": 4.4, "nResenas": 1230, "direccion": "AV. CORRIENTES 1612, CABA", "telefono": "4374-8063 / 0920", "web": "www.elpalacio-papafrita.com.ar", "fotoKey": "bodegon", "descripcion": "Famoso por sus papas soufflé y bife de lomo en el centro.", "extras": [], "keywords": ["papas souffle", "lomo", "centro", "clasico"], "resenas": [{"t": "Las papas soufflé infladas son un clásico porteño imperdible.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl062", "nombre": "El Querandí", "barrio": "Monserrat", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 23000, "rating": 4.5, "nResenas": 1403, "direccion": "PERÚ 302, CABA", "telefono": "5199-1770 / 4345-1770", "web": "www.querandi.com.ar", "fotoKey": "tango", "descripcion": "Casona de 1920 en Monserrat con cena gourmet y show de tango.", "extras": ["vino"], "keywords": ["tango", "monserrat", "show", "vino"], "resenas": [{"t": "Show de tango de altísima calidad en una casona histórica.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl063", "nombre": "El Vesuvio", "barrio": "San Nicolás", "tipos": ["Heladería / Café"], "precio": "$", "promedio": 6500, "rating": 4.6, "nResenas": 1576, "direccion": "AV. CORRIENTES 1181, CABA", "telefono": "4382-3735", "web": "", "fotoKey": "cafe", "descripcion": "La primera heladería de Buenos Aires (1902) sobre Av. Corrientes.", "extras": [], "keywords": ["helado", "cafe", "corrientes", "clasico"], "resenas": [{"t": "Historia pura sobre Av. Corrientes con chocolates y helados.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl064", "nombre": "El Viejo Almacén", "barrio": "San Telmo", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 24000, "rating": 4.7, "nResenas": 1749, "direccion": "Av. Independencia 313, CABA", "telefono": "4307-6689 / 7388", "web": "www.viejoalmacen.com", "fotoKey": "tango", "descripcion": "Templo histórico del tango fundado por Edmundo Rivero en San Telmo.", "extras": [], "keywords": ["tango", "san telmo", "historia", "show"], "resenas": [{"t": "Emblema mundial del tango en la esquina de Balcarce e Independencia.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl065", "nombre": "Erik Bar", "barrio": "Palermo", "tipos": ["Bar / Coctelería"], "precio": "$$", "promedio": 10000, "rating": 4.8, "nResenas": 1922, "direccion": "HONDURAS 5098, CABA", "telefono": "4831-8086", "web": "www.erikbar.com", "fotoKey": "bar", "descripcion": "Bar temático y coctelería en Palermo Soho.", "extras": [], "keywords": ["tragos", "palermo", "bar", "noche"], "resenas": [{"t": "Buena música y tragos en el corazón de Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl066", "nombre": "Esquina Homero Manzi", "barrio": "Boedo", "tipos": ["Tanguería", "Bar Notable"], "precio": "$$$", "promedio": 21000, "rating": 4.9, "nResenas": 2095, "direccion": "AV. SAN JUAN 3601, CABA", "telefono": "4957-8488", "web": "www.esquinahomeromanzi.com.ar", "fotoKey": "tango", "descripcion": "Esquina mítica del tango en San Juan y Boedo.", "extras": [], "keywords": ["tango", "boedo", "bar notable", "show"], "resenas": [{"t": "Cuna del tango en Boedo con cena espectáculo tradicional.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Boedo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl067", "nombre": "Estilo Campo", "barrio": "Puerto Madero", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 19500, "rating": 4.4, "nResenas": 2268, "direccion": "ALICIA MOREAU DE JUSTO 1840, CABA", "telefono": "4312-4546", "web": "www.estilo-campo.com.ar", "fotoKey": "parrilla", "descripcion": "Parrilla con ambientación de estancia argentina en Puerto Madero.", "extras": ["vino"], "keywords": ["parrilla", "puerto madero", "asado", "vino"], "resenas": [{"t": "Excelentes cortes a las brasas y ambientación criolla en Puerto Madero.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl068", "nombre": "Fifi Almacén", "barrio": "Palermo", "tipos": ["Veggie", "Saludable"], "precio": "$$", "promedio": 10500, "rating": 4.5, "nResenas": 2441, "direccion": "GORRITI 4812, CABA", "telefono": "2072-4295", "web": "http://www.fifialmacen.com.ar", "fotoKey": "veggie", "descripcion": "Almacén de cocina natural y plant-based en Palermo.", "extras": ["veggie"], "keywords": ["veggie", "saludable", "palermo", "fresco"], "resenas": [{"t": "Platos naturales, coloridos y muy sabrosos en Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl069", "nombre": "Filo", "barrio": "Retiro", "tipos": ["Italiana", "Pizzería"], "precio": "$$", "promedio": 12500, "rating": 4.6, "nResenas": 2614, "direccion": "SAN MARTÍN 975, CABA", "telefono": "4311-0312 / 1871", "web": "www.filo-ristorante.com", "fotoKey": "pizza", "descripcion": "Restaurante italiano con pizzas al horno de barro y arte en Retiro.", "extras": [], "keywords": ["italiana", "pizza", "pasta", "retiro"], "resenas": [{"t": "Pizzas finitas al horno de barro y excelente ambiente artístico.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl070", "nombre": "Full City Coffee House", "barrio": "Palermo", "tipos": ["Café / Brunch"], "precio": "$$", "promedio": 8500, "rating": 4.7, "nResenas": 2787, "direccion": "THAMES 1535, CABA", "telefono": "4833-6774", "web": "www.fullcitycoffeeco.com", "fotoKey": "cafe", "descripcion": "Café de especialidad colombiano y brunch en Palermo.", "extras": [], "keywords": ["cafe", "brunch", "palermo", "especialidad"], "resenas": [{"t": "Uno de los mejores cafés de especialidad de Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl071", "nombre": "Furchi Artesanal Helados", "barrio": "Colegiales", "tipos": ["Heladería / Café"], "precio": "$", "promedio": 5500, "rating": 4.8, "nResenas": 2960, "direccion": "CABILDO 1508, CABA", "telefono": "4783-1689", "web": "", "fotoKey": "helado", "descripcion": "Heladería artesanal clásica de Colegiales.", "extras": [], "keywords": ["helado", "colegiales", "dulce"], "resenas": [{"t": "Helados artesanales tradicionales de gran calidad.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Colegiales, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl072", "nombre": "Gala Tango", "barrio": "Monserrat", "tipos": ["Tanguería", "Autor"], "precio": "$$$", "promedio": 25000, "rating": 4.9, "nResenas": 3133, "direccion": "PASAJE 5 DE JULIO 434, CABA", "telefono": "4334-0777 / 78", "web": "http://www.galatango.com/", "fotoKey": "tango", "descripcion": "Cena show de tango de lujo en San Telmo / Monserrat.", "extras": ["vino"], "keywords": ["tango", "lujo", "show", "vino"], "resenas": [{"t": "Espectáculo elegante con orquesta en vivo y menú de pasos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl073", "nombre": "Gran Pizzería José", "barrio": "Villa Devoto", "tipos": ["Pizzería"], "precio": "$", "promedio": 7000, "rating": 4.4, "nResenas": 3306, "direccion": "AV. SAN MARTÍN 6915, CABA", "telefono": "4501-3887", "web": "http://www.granpizzeriajose.com/", "fotoKey": "pizza2", "descripcion": "Pizzería histórica de Villa Devoto desde 1961.", "extras": [], "keywords": ["pizza", "fugazzeta", "devoto", "barato"], "resenas": [{"t": "La fugazzeta con jamón de José es un clásico de Devoto.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Devoto, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl074", "nombre": "Gourmand Food Hall", "barrio": "Retiro", "tipos": ["Autor", "Mariscos"], "precio": "$$$", "promedio": 18000, "rating": 4.5, "nResenas": 3479, "direccion": "AV. DEL LIBERTADOR 740, CABA", "telefono": "4813-7530", "web": "www.gourmandfoodhall.com", "fotoKey": "mariscos", "descripcion": "Mercado gourmet con ostras, quesos, pastas y vinos en Patio Bullrich.", "extras": ["vino"], "keywords": ["gourmet", "mariscos", "vino", "retiro"], "resenas": [{"t": "Propuesta gourmet variada con excelente cava de vinos.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl075", "nombre": "Happening", "barrio": "Puerto Madero", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 21000, "rating": 4.6, "nResenas": 452, "direccion": "ALICIA M. DE JUSTO 310, CABA", "telefono": "4319-8715", "web": "puertomadero.happening.com.ar", "fotoKey": "parrilla2", "descripcion": "Parrilla moderna de trayectoria frente al río en Puerto Madero.", "extras": [], "keywords": ["parrilla", "puerto madero", "bife", "vista"], "resenas": [{"t": "Clásico de Puerto Madero con cortes de primera y gran servicio.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl076", "nombre": "Hard Rock Café Buenos Aires", "barrio": "Recoleta", "tipos": ["Hamburguesería", "Bar / Coctelería"], "precio": "$$", "promedio": 14000, "rating": 4.7, "nResenas": 625, "direccion": "AZCUÉNAGA 2085, CABA", "telefono": "4807-7625", "web": "www.hardrock.com/buenosaires", "fotoKey": "bar", "descripcion": "Restaurante temático de rock con burgers y tragos en Recoleta.", "extras": [], "keywords": ["hamburguesa", "rock", "recoleta", "tragos"], "resenas": [{"t": "Hamburguesas americanas gigantes y memorabilia de rock.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Recoleta, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl077", "nombre": "Heladería Italia", "barrio": "Villa Urquiza", "tipos": ["Heladería / Café"], "precio": "$", "promedio": 5500, "rating": 4.8, "nResenas": 798, "direccion": "AV. TRIUNVIRATO 4546, CABA", "telefono": "4521-0857", "web": "http://www.heladeria-italia.com.ar/", "fotoKey": "helado", "descripcion": "Heladería artesanal tradicional en Villa Urquiza.", "extras": [], "keywords": ["helado", "urquiza", "artesanal"], "resenas": [{"t": "Clásico del barrio en Villa Urquiza.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Urquiza, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl078", "nombre": "Hola Jacoba", "barrio": "Palermo", "tipos": ["Autor", "Argentina"], "precio": "$$", "promedio": 12000, "rating": 4.9, "nResenas": 971, "direccion": "THAMES 1801, CABA", "telefono": "4833-5858", "web": "www.holajacoba.com.ar", "fotoKey": "bodegon", "descripcion": "Cocina judía moderna y casera en Palermo Soho.", "extras": [], "keywords": ["pastron", "casero", "palermo", "moderno"], "resenas": [{"t": "El sándwich de pastrón y los knishes son espectaculares.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl079", "nombre": "I Latina", "barrio": "Villa Crespo", "tipos": ["Autor"], "precio": "$$$", "promedio": 24000, "rating": 4.4, "nResenas": 1144, "direccion": "MURILLO 725, CABA", "telefono": "4857-9095", "web": "https://www.ilatinabuenosaires.com/landing", "fotoKey": "pasta", "descripcion": "Experiencia gastronómica latinoamericana por pasos en Villa Crespo.", "extras": ["vino"], "keywords": ["autor", "degustacion", "villa crespo", "vino"], "resenas": [{"t": "Menú por pasos creativo y maridaje de vinos inolvidable.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Crespo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl080", "nombre": "La Biblioteca Café", "barrio": "Retiro", "tipos": ["Café / Brunch", "Bar / Coctelería"], "precio": "$$", "promedio": 10500, "rating": 4.5, "nResenas": 1317, "direccion": "MARCELO T. DE ALVEAR 1155, CABA", "telefono": "4811-0673 / 4541-7533 / 4878-2505", "web": "www.labibliotecacafe.com.ar", "fotoKey": "cafe", "descripcion": "Café concierto con música en vivo entre libros en Retiro.", "extras": [], "keywords": ["musica", "cafe", "retiro", "libros"], "resenas": [{"t": "Muy lindo ambiente cultural con shows íntimos y buena comida.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl081", "nombre": "La Biela", "barrio": "Recoleta", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$$", "promedio": 10000, "rating": 4.6, "nResenas": 1490, "direccion": "AV. PTE. MANUEL QUINTANA 594, CABA", "telefono": "4804-0449 / 4135 / 0432", "web": "www.labiela.com", "fotoKey": "cafe", "descripcion": "Café notable histórico frente a Plaza Francia con terraza arbolada.", "extras": ["terraza"], "keywords": ["cafe", "terraza", "recoleta", "bar notable"], "resenas": [{"t": "Sentarse en la terraza bajo el gomero de Recoleta es un clásico.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Recoleta, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl082", "nombre": "La Buena Pizza", "barrio": "Recoleta", "tipos": ["Pizzería"], "precio": "$", "promedio": 6500, "rating": 4.7, "nResenas": 1663, "direccion": "AGÜERO 2241 PB, CABA", "telefono": "4805-2962", "web": "", "fotoKey": "pizza", "descripcion": "Pizzería de barrio con buen queso y precios accesibles en Recoleta.", "extras": [], "keywords": ["pizza", "recoleta", "barato", "muzza"], "resenas": [{"t": "Buena pizza al paso y económica en Recoleta.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Recoleta, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl083", "nombre": "La Cabaña", "barrio": "Puerto Madero", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 22000, "rating": 4.8, "nResenas": 1836, "direccion": "ALICIA M. DE JUSTO 380, CABA", "telefono": "4314-3710", "web": "www.lacabana.com.ar", "fotoKey": "parrilla", "descripcion": "Histórica parrilla argentina fundada en 1935, hoy en Puerto Madero.", "extras": ["vino"], "keywords": ["parrilla", "puerto madero", "carne", "vino"], "resenas": [{"t": "Tradición parrillera argentina frente a los diques.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl084", "nombre": "La Cabrera Sur", "barrio": "Palermo", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 18000, "rating": 4.9, "nResenas": 2009, "direccion": "J. A. CABRERA 5099, CABA", "telefono": "4831-7002", "web": "lacabrera.com.ar", "fotoKey": "parrilla2", "descripcion": "Parrilla emblemática de Palermo con cortes madurados y cazuelas.", "extras": [], "keywords": ["parrilla", "ojo de bife", "palermo", "jugoso", "abundante"], "resenas": [{"t": "Ojo de bife jugoso acompañado de decenas de cazuelas riquísimas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl085", "nombre": "La Guitarrita", "barrio": "Núñez", "tipos": ["Pizzería"], "precio": "$", "promedio": 7500, "rating": 4.4, "nResenas": 2182, "direccion": "CUBA 3300, CABA", "telefono": "4704-0756", "web": "www.laguitarrita.com.ar", "fotoKey": "pizza2", "descripcion": "Pizzería tradicional fundada en 1963 en Núñez.", "extras": [], "keywords": ["pizza", "nunez", "faina", "barato"], "resenas": [{"t": "Excelente pizza al molde y ambiente futbolero en Núñez.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Núñez, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl086", "nombre": "La Paila", "barrio": "Palermo", "tipos": ["Argentina", "Bodegón"], "precio": "$$", "promedio": 9500, "rating": 4.5, "nResenas": 2355, "direccion": "COSTA RICA 4848, CABA", "telefono": "4833-3599", "web": "www.lapaila-restaurante.com.ar", "fotoKey": "bodegon", "descripcion": "Peña folklórica con empanadas, locro y música en vivo en Palermo.", "extras": [], "keywords": ["peña", "empanadas", "folklore", "palermo", "locro"], "resenas": [{"t": "Empanadas salteñas, vino y peña en vivo con gran clima.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl087", "nombre": "La Posada De 1820", "barrio": "San Nicolás", "tipos": ["Parrilla", "Bodegón"], "precio": "$$", "promedio": 12000, "rating": 4.6, "nResenas": 2528, "direccion": "TUCUMÁN 501, CABA", "telefono": "4314-4557", "web": "www.laposadade1820.com.ar", "fotoKey": "parrilla", "descripcion": "Parrilla tradicional en el microcentro porteño.", "extras": [], "keywords": ["parrilla", "centro", "carne"], "resenas": [{"t": "Clásico del microcentro para comer buena carne.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl088", "nombre": "La Puerto Rico", "barrio": "Monserrat", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$", "promedio": 7500, "rating": 4.7, "nResenas": 2701, "direccion": "ADOLFO ALSINA 416, CABA", "telefono": "4331-4178 / 2216", "web": "www.lapuertoricocafe.com.ar", "fotoKey": "cafe", "descripcion": "Café notable fundado en 1887 en Monserrat.", "extras": [], "keywords": ["cafe", "bar notable", "monserrat", "clasico"], "resenas": [{"t": "Uno de los cafés más antiguos y tradicionales de Buenos Aires.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl089", "nombre": "La Tekla", "barrio": "Retiro", "tipos": ["Bodegón", "Argentina"], "precio": "$", "promedio": 7800, "rating": 4.8, "nResenas": 2874, "direccion": "TALCAHUANO 897, CABA", "telefono": "4815-8646", "web": "https://www.facebook.com/La-Tekla-173964676036234/", "fotoKey": "bodegon", "descripcion": "Restaurante casero y accesible en Retiro.", "extras": [], "keywords": ["casero", "retiro", "barato", "almuerzo"], "resenas": [{"t": "Platos caseros abundantes a buen precio en Retiro.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl090", "nombre": "La Ventana", "barrio": "Monserrat", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 23000, "rating": 4.9, "nResenas": 3047, "direccion": "BALCARCE 425, CABA", "telefono": "4331-0217 / 4334-1314/16", "web": "www.laventanaweb.com.ar", "fotoKey": "tango", "descripcion": "Clásica casa de tango y folklore en un conventillo restaurado de San Telmo.", "extras": [], "keywords": ["tango", "folklore", "san telmo", "show"], "resenas": [{"t": "Espectáculo muy completo con tango, folklore y gran cava.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Monserrat, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl091", "nombre": "Las Nazarenas", "barrio": "Retiro", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 19000, "rating": 4.4, "nResenas": 3220, "direccion": "RECONQUISTA 1132, CABA", "telefono": "4312-5559/3691", "web": "www.lasnazarenas.com.ar", "fotoKey": "parrilla2", "descripcion": "Parrilla tradicional con asador criollo en Retiro.", "extras": ["vino"], "keywords": ["parrilla", "retiro", "asado", "vino"], "resenas": [{"t": "Excelentes cortes al asador y servicio clásico en Retiro.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl092", "nombre": "Las Violetas", "barrio": "Almagro", "tipos": ["Bar Notable", "Café / Brunch"], "precio": "$$", "promedio": 10500, "rating": 4.5, "nResenas": 3393, "direccion": "AV. RIVADAVIA 3899, CABA", "telefono": "4958-7357", "web": "www.lasvioletas.com", "fotoKey": "cafe", "descripcion": "Confitería histórica de 1884 en Almagro con vitrales y té completo.", "extras": [], "keywords": ["merienda", "cafe", "almagro", "bar notable", "tortas"], "resenas": [{"t": "Los vitrales europeos y la merienda completa son inolvidables.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Almagro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl093", "nombre": "Lo De Jesús", "barrio": "Palermo", "tipos": ["Parrilla"], "precio": "$$$", "promedio": 17500, "rating": 4.6, "nResenas": 3566, "direccion": "GURRUCHAGA 1406, CABA", "telefono": "4832-6011", "web": "www.lodejesus.com.ar", "fotoKey": "parrilla", "descripcion": "Parrilla histórica de Palermo desde 1953 con cava de vinos.", "extras": ["vino"], "keywords": ["parrilla", "palermo", "vino", "bife", "malbec"], "resenas": [{"t": "Excelente bife de chorizo y cava de vinos en Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl094", "nombre": "Madero Tango", "barrio": "Puerto Madero", "tipos": ["Tanguería", "Autor"], "precio": "$$$", "promedio": 24000, "rating": 4.7, "nResenas": 539, "direccion": "ELVIRA RAWSON DE DELLEPIANE 150, CABA", "telefono": "5032-9932 / 3", "web": "www.maderotango.com", "fotoKey": "tango", "descripcion": "Cena show de tango con vista panorámica al río en Puerto Madero.", "extras": [], "keywords": ["tango", "puerto madero", "vista", "show"], "resenas": [{"t": "Gran puesta en escena de tango frente al dique.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl095", "nombre": "Magno Bar & Lounge", "barrio": "Caballito", "tipos": ["Bar / Coctelería", "Hamburguesería"], "precio": "$$", "promedio": 9500, "rating": 4.8, "nResenas": 712, "direccion": "JOSÉ M. MORENO 318, CABA", "telefono": "4902-7026", "web": "www.magno-bar.com", "fotoKey": "bar", "descripcion": "Bar moderno con tragos, picadas y burgers en Caballito.", "extras": [], "keywords": ["caballito", "tragos", "hamburguesa", "bar"], "resenas": [{"t": "Muy buena onda en Caballito para ir con amigos a tomar algo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Caballito, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl096", "nombre": "Manolo Restaurant", "barrio": "San Telmo", "tipos": ["Bodegón", "Española"], "precio": "$$", "promedio": 11500, "rating": 4.9, "nResenas": 885, "direccion": "COCHABAMBA 501, CABA", "telefono": "4307-8743", "web": "www.restaurantmanolo.com.ar", "fotoKey": "bodegon", "descripcion": "Bodegón clásico de San Telmo famoso por sus milanesas y tortillas.", "extras": [], "keywords": ["milanesa", "tortilla", "san telmo", "abundante"], "resenas": [{"t": "Milanesas gigantes y ambiente tradicional de San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl097", "nombre": "Maricafé", "barrio": "Palermo", "tipos": ["Café / Brunch"], "precio": "$$", "promedio": 8500, "rating": 4.4, "nResenas": 1058, "direccion": "HONDURAS 4096, CABA", "telefono": "113982-5878", "web": "www.maricafe.com.ar", "fotoKey": "cafe", "descripcion": "Café de especialidad, librería y patio en Palermo.", "extras": ["terraza"], "keywords": ["cafe", "brunch", "palermo", "patio", "terraza"], "resenas": [{"t": "Lindo patio en Palermo con muy buen café y pastelería.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl098", "nombre": "Mary Carmen Parrilla Gourmet", "barrio": "Villa Devoto", "tipos": ["Parrilla"], "precio": "$$", "promedio": 12000, "rating": 4.5, "nResenas": 1231, "direccion": "BAZURCO 3401, CABA", "telefono": "4571-9488", "web": "", "fotoKey": "parrilla2", "descripcion": "Parrilla de barrio con cortes seleccionados en Villa Devoto.", "extras": [], "keywords": ["parrilla", "devoto", "carne", "asado"], "resenas": [{"t": "Muy buena parrilla en Villa Devoto con atención familiar.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Devoto, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl099", "nombre": "Mesón Navarro", "barrio": "San Nicolás", "tipos": ["Española", "Mariscos"], "precio": "$$", "promedio": 12500, "rating": 4.6, "nResenas": 1404, "direccion": "LAVALLE 170, CABA", "telefono": "4314-2072", "web": "www.mesonavarro.com.ar", "fotoKey": "mariscos", "descripcion": "Restaurante español tradicional en el centro porteño.", "extras": [], "keywords": ["española", "mariscos", "centro", "paella"], "resenas": [{"t": "Cocina española clásica y mariscos frescos en el centro.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl100", "nombre": "Milión", "barrio": "San Nicolás", "tipos": ["Autor", "Bar / Coctelería"], "precio": "$$$", "promedio": 17500, "rating": 4.7, "nResenas": 1577, "direccion": "PARANÁ 1048, CABA", "telefono": "4815-9925/9881", "web": "http://www.milion.com.ar", "fotoKey": "bar", "descripcion": "Mansión francesa de 1913 con jardín y coctelería en Recoleta / San Nicolás.", "extras": ["terraza"], "keywords": ["jardin", "terraza", "tragos", "romantico", "mansion"], "resenas": [{"t": "El jardín de esta mansión antigua es uno de los lugares más románticos de CABA.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl101", "nombre": "Miramar", "barrio": "San Cristóbal", "tipos": ["Bar Notable", "Española"], "precio": "$$", "promedio": 11500, "rating": 4.8, "nResenas": 1750, "direccion": "SAN JUAN 1999, CABA", "telefono": "4304-4261", "web": "", "fotoKey": "mariscos", "descripcion": "Rotisería y bodegón español notable en San Cristóbal.", "extras": [], "keywords": ["rabas", "mariscos", "san cristobal", "bar notable"], "resenas": [{"t": "Las rabas, la tortilla y los caracoles son un clásico porteño.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Cristóbal, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl102", "nombre": "Ocho Esquinas", "barrio": "Chacarita", "tipos": ["Bodegón", "Argentina"], "precio": "$$", "promedio": 11000, "rating": 4.9, "nResenas": 1923, "direccion": "AV. FOREST 1186, CABA", "telefono": "4554-5129", "web": "ochoesquinas.com.ar", "fotoKey": "bodegon", "descripcion": "Bodegón histórico de Chacarita con picadas alemanas y platos caseros.", "extras": [], "keywords": ["chacarita", "bodegon", "picada", "clasico"], "resenas": [{"t": "Mística de barrio en Chacarita con comida abundante y casera.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Chacarita, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl103", "nombre": "Pizza Piola", "barrio": "Retiro", "tipos": ["Pizzería", "Italiana"], "precio": "$$", "promedio": 10500, "rating": 4.4, "nResenas": 2096, "direccion": "LIBERTAD 1078, CABA", "telefono": "4812-0690/4815-4746", "web": "www.piola.it", "fotoKey": "pizza", "descripcion": "Pizzería italiana moderna con variedades creativas en Retiro.", "extras": [], "keywords": ["pizza", "italiana", "retiro", "moderno"], "resenas": [{"t": "Pizzas finitas estilo italiano en un ambiente moderno.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl104", "nombre": "Pizza Roma", "barrio": "San Nicolás", "tipos": ["Pizzería"], "precio": "$", "promedio": 6000, "rating": 4.5, "nResenas": 2269, "direccion": "LAVALLE 884, CABA", "telefono": "4322-7608 / 4393-3268", "web": "", "fotoKey": "pizza2", "descripcion": "Pizzería tradicional al paso sobre calle Lavalle.", "extras": [], "keywords": ["pizza", "barato", "lavalle", "centro"], "resenas": [{"t": "Rápida, económica y bien porteña.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl105", "nombre": "Pizzeria Angelin", "barrio": "Villa Crespo", "tipos": ["Pizzería"], "precio": "$", "promedio": 7200, "rating": 4.6, "nResenas": 2442, "direccion": "AV. CÓRDOBA 5270, CABA", "telefono": "4774-3836", "web": "https://www.facebook.com/Pizzeria-Angelin-355770644470103/", "fotoKey": "pizza", "descripcion": "Pizzería histórica de Villa Crespo creadora de la pizza canchera.", "extras": [], "keywords": ["pizza", "canchera", "villa crespo", "barato"], "resenas": [{"t": "La pizza canchera de Angelin es un ícono de Villa Crespo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Crespo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl106", "nombre": "Porto Pirata", "barrio": "Retiro", "tipos": ["Mariscos", "Italiana"], "precio": "$$", "promedio": 13000, "rating": 4.7, "nResenas": 2615, "direccion": "MARCELO T. DE ALVEAR 401, CABA", "telefono": "4314-1233", "web": "http://portopirataresto.com.ar/", "fotoKey": "mariscos", "descripcion": "Restaurante especializado en pescados y mariscos en Retiro.", "extras": [], "keywords": ["mariscos", "pescado", "retiro", "pasta"], "resenas": [{"t": "Buenos platos de mar y pastas en zona Catalinas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl107", "nombre": "Posada De Virreyes", "barrio": "Villa Real", "tipos": ["Parrilla", "Bodegón"], "precio": "$", "promedio": 8500, "rating": 4.8, "nResenas": 2788, "direccion": "NAZARRE 6102, CABA", "telefono": "4644-1006 / 4642-7710", "web": "", "fotoKey": "parrilla", "descripcion": "Parrilla y restaurante tradicional de Villa Real.", "extras": [], "keywords": ["villa real", "parrilla", "barato", "familiar"], "resenas": [{"t": "Clásico familiar del oeste porteño con precios accesibles.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Villa Real, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl108", "nombre": "Pride Café", "barrio": "San Telmo", "tipos": ["Café / Brunch"], "precio": "$$", "promedio": 8500, "rating": 4.9, "nResenas": 2961, "direccion": "BALCARCE 369, CABA", "telefono": "4300-6435", "web": "", "fotoKey": "cafe", "descripcion": "Café y brunch con estética vintage en San Telmo.", "extras": [], "keywords": ["cafe", "brunch", "san telmo", "tortas"], "resenas": [{"t": "Muy lindas tortas y brunch en San Telmo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl109", "nombre": "Puerto Viejo", "barrio": "La Boca", "tipos": ["Parrilla"], "precio": "$$", "promedio": 11000, "rating": 4.4, "nResenas": 3134, "direccion": "B. QUINQUELA MARTÍN 718, CABA", "telefono": "4301-0090", "web": "https://www.facebook.com/puertoviejo.parrilla/", "fotoKey": "parrilla2", "descripcion": "Parrilla tradicional en La Boca.", "extras": [], "keywords": ["la boca", "parrilla", "asado"], "resenas": [{"t": "Buen asado en el corazón de La Boca.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en La Boca, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl110", "nombre": "Pulpería Quilapan", "barrio": "San Telmo", "tipos": ["Argentina", "Bodegón"], "precio": "$$", "promedio": 10500, "rating": 4.5, "nResenas": 3307, "direccion": "DEFENSA 1344, CABA", "telefono": "4307-6288", "web": "https://pulperiaquilapan.com/", "fotoKey": "bodegon", "descripcion": "Pulpería histórica de San Telmo con empanadas, vermouth y patio.", "extras": ["terraza"], "keywords": ["pulperia", "san telmo", "vermouth", "patio", "empanadas"], "resenas": [{"t": "Ambiente colonial único con patio, vermouth y comida criolla.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl111", "nombre": "Raíces Cocina Casera Con Historia", "barrio": "Saavedra", "tipos": ["Argentina", "Bodegón"], "precio": "$$", "promedio": 11500, "rating": 4.6, "nResenas": 3480, "direccion": "CRISÓLOGO LARRALDE 3995, CABA", "telefono": "4541-4927/3189", "web": "http://www.raicescocinacasera.com.ar/", "fotoKey": "bodegon", "descripcion": "Casona de esquina en Saavedra con cocina casera argentina.", "extras": ["terraza"], "keywords": ["saavedra", "casero", "pastel de papa", "terraza"], "resenas": [{"t": "El pastel de papa y las pastas caseras en Saavedra son excelentes.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Saavedra, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl112", "nombre": "Restaurante El Puentecito", "barrio": "Barracas", "tipos": ["Bodegón", "Española"], "precio": "$$", "promedio": 11000, "rating": 4.7, "nResenas": 453, "direccion": "VIEYTES 1895, CABA", "telefono": "4301-1794", "web": "", "fotoKey": "mariscos", "descripcion": "Bodegón histórico de Barracas fundado en 1873.", "extras": [], "keywords": ["barracas", "bodegon", "mariscos", "clasico"], "resenas": [{"t": "Uno de los bodegones más antiguos de la ciudad, platos enormes.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Barracas, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl113", "nombre": "Restaurante Lezama", "barrio": "San Telmo", "tipos": ["Bodegón", "Argentina"], "precio": "$", "promedio": 8500, "rating": 4.8, "nResenas": 626, "direccion": "BRASIL 359, CABA", "telefono": "4361-0114", "web": "", "fotoKey": "bodegon", "descripcion": "Restaurante clásico frente al Parque Lezama en San Telmo.", "extras": [], "keywords": ["san telmo", "parque lezama", "casero", "barato"], "resenas": [{"t": "Comida tradicional frente al parque.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Telmo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl114", "nombre": "Restaurante Puerto Cristal", "barrio": "Puerto Madero", "tipos": ["Mariscos", "Autor"], "precio": "$$$", "promedio": 21000, "rating": 4.9, "nResenas": 799, "direccion": "ALICIA M. DE JUSTO 1082, CABA", "telefono": "4331-3669", "web": "www.puerto-cristal.com.ar", "fotoKey": "mariscos", "descripcion": "Restaurante panorámico de pescados y mariscos en Puerto Madero.", "extras": [], "keywords": ["mariscos", "pescado", "puerto madero", "vista"], "resenas": [{"t": "Excelentes pescados y vista panorámica al dique.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Puerto Madero, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl115", "nombre": "Restaurante Volver", "barrio": "Balvanera", "tipos": ["Argentina", "Bodegón"], "precio": "$$", "promedio": 10500, "rating": 4.4, "nResenas": 972, "direccion": "AV. CORRIENTES 3190 1_PISO, CABA", "telefono": "6311-4495", "web": "www.abastohotel.com", "fotoKey": "bodegon", "descripcion": "Restaurante temático tanguero en el Abasto.", "extras": [], "keywords": ["abasto", "tango", "balvanera", "carne"], "resenas": [{"t": "Ambientación tanguera en el corazón del Abasto.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Balvanera, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl116", "nombre": "Sitges", "barrio": "Palermo", "tipos": ["Bar / Coctelería"], "precio": "$$", "promedio": 9500, "rating": 4.5, "nResenas": 1145, "direccion": "AV. CÓRDOBA 4119, CABA", "telefono": "4861-3763", "web": "", "fotoKey": "bar", "descripcion": "Bar emblemático de Palermo con shows y coctelería.", "extras": [], "keywords": ["palermo", "bar", "tragos", "noche"], "resenas": [{"t": "Clásico de la noche de Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl117", "nombre": "Sorrento Recova", "barrio": "Retiro", "tipos": ["Italiana", "Mariscos"], "precio": "$$$", "promedio": 17500, "rating": 4.6, "nResenas": 1318, "direccion": "POSADAS 1053, CABA", "telefono": "4326-0532", "web": "www.sorrentorestaurant.com.ar", "fotoKey": "pasta", "descripcion": "Restaurante italiano tradicional en La Recova de Posadas.", "extras": ["vino"], "keywords": ["italiana", "pasta", "retiro", "recoleta", "vino"], "resenas": [{"t": "Pastas y mariscos de alta gama en La Recova.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl118", "nombre": "Tango Porteño", "barrio": "San Nicolás", "tipos": ["Tanguería", "Argentina"], "precio": "$$$", "promedio": 24000, "rating": 4.7, "nResenas": 1491, "direccion": "CERRITO 570, CABA", "telefono": "4124 9400", "web": "www.tangoporteno.com.ar", "fotoKey": "tango", "descripcion": "Gran teatro y cena show de tango junto al Obelisco.", "extras": [], "keywords": ["tango", "obelisco", "show", "cena"], "resenas": [{"t": "Espectáculo de tango de gran despliegue junto al Obelisco.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en San Nicolás, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl119", "nombre": "Teatro Ciego", "barrio": "Palermo", "tipos": ["Autor"], "precio": "$$$", "promedio": 16500, "rating": 4.8, "nResenas": 1664, "direccion": "JORGE LUIS BORGES 1974, CABA", "telefono": "4774-6603", "web": "http://teatrociego.org", "fotoKey": "bodegon", "descripcion": "Experiencia sensorial de cena gourmet en total oscuridad en Palermo.", "extras": [], "keywords": ["experiencia", "palermo", "sensorial", "autor"], "resenas": [{"t": "Una experiencia gastronómica distinta cenando a oscuras.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl120", "nombre": "The Argentine Experience", "barrio": "Palermo", "tipos": ["Parrilla", "Autor"], "precio": "$$$", "promedio": 23000, "rating": 4.9, "nResenas": 1837, "direccion": "FITZ ROY 2110, CABA", "telefono": "4778-0913", "web": "www.theargentineexperience.com", "fotoKey": "parrilla", "descripcion": "Cena interactiva con empanadas, asado y cata de malbec en Palermo.", "extras": ["vino"], "keywords": ["parrilla", "malbec", "palermo", "experiencia"], "resenas": [{"t": "Ideal para disfrutar asado y vinos guiados en Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl121", "nombre": "The Kilkenny", "barrio": "Retiro", "tipos": ["Cervecería", "Bar / Coctelería"], "precio": "$$", "promedio": 10500, "rating": 4.4, "nResenas": 2010, "direccion": "MARCELO T. DE ALVEAR 399, CABA", "telefono": "4312-7291 / 9179 Fax", "web": "https://www.facebook.com/thekilkennyba/", "fotoKey": "bar", "descripcion": "Pub irlandés histórico en Retiro con cervezas tiradas.", "extras": [], "keywords": ["birra", "pub", "retiro", "amigos"], "resenas": [{"t": "El pub irlandés más famoso de Buenos Aires.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Retiro, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl122", "nombre": "Thompson & Co", "barrio": "Palermo", "tipos": ["Autor", "Bar / Coctelería"], "precio": "$$", "promedio": 13000, "rating": 4.5, "nResenas": 2183, "direccion": "HONDURAS 5490, CABA", "telefono": "2090-4539", "web": "https://www.thompsonbistro.com.ar/", "fotoKey": "bar", "descripcion": "Bistró y coctelería de autor en Palermo.", "extras": [], "keywords": ["palermo", "tragos", "autor", "moderno"], "resenas": [{"t": "Muy buenos tragos y platos para compartir en Palermo.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl123", "nombre": "Verne Club", "barrio": "Palermo", "tipos": ["Bar / Coctelería"], "precio": "$$", "promedio": 12500, "rating": 4.6, "nResenas": 2356, "direccion": "MEDRANO 1475, CABA", "telefono": "4822-0980", "web": "www.vernecocktailclub.com", "fotoKey": "bar", "descripcion": "Bar de coctelería clásica inspirado en Julio Verne en Palermo.", "extras": [], "keywords": ["tragos", "palermo", "romantico", "cocteleria"], "resenas": [{"t": "Excelente coctelería en un ambiente íntimo y elegante.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en Palermo, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}, {"id": "xl124", "nombre": "Viejo Mundo", "barrio": "La Paternal", "tipos": ["Bodegón", "Parrilla"], "precio": "$", "promedio": 8500, "rating": 4.7, "nResenas": 2529, "direccion": "AV. WARNES 2702, CABA", "telefono": "4587-2542", "web": "", "fotoKey": "bodegon", "descripcion": "Bodegón clásico de La Paternal con platos caseros abundantes.", "extras": [], "keywords": ["paternal", "bodegon", "milanesa", "barato"], "resenas": [{"t": "Clásico de La Paternal con porciones muy generosas.", "a": "Cliente verificado", "r": 5}, {"t": "Recomendable en La Paternal, buena relación precio-calidad.", "a": "Guía BA", "r": 4}]}];
+
+const SEED = RAW_EXCEL.map(r => ({
+  ...r,
+  foto: r.foto || FOTOS[r.fotoKey] || FOTOS.bodegon
+}));
 
 /* ==========================================================================
-   3. PERSISTENCIA (REGISTRO, LOGIN, FAVORITOS Y NUEVOS LOCALES)
+   3. SISTEMA DE USUARIOS, SESIÓN Y CHATS GUARDADOS (BACKEND + LOCALSTORAGE)
    ========================================================================== */
 const LS = {
-  users: "saboria_users_v5",
-  session: "saboria_session_v5",
-  custom: "saboria_custom_v5",
-  reviews: "saboria_rev_v5"
+  token: "saboria_token_v6",
+  user: "saboria_user_v6",
+  usersLocal: "saboria_users_local_v6",
+  chatsPrefix: "saboria_chats_v6_",
+  custom: "saboria_custom_v6",
+  reviews: "saboria_rev_v6"
 };
 const getLS = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
 const setLS = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 const Auth = {
-  current() { return getLS(LS.session, null); },
-  register(nombre, email, pass) {
-    const users = getLS(LS.users, []);
-    if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
-      throw new Error("Ese correo ya está registrado.");
+  token() { return localStorage.getItem(LS.token) || ""; },
+  current() { return getLS(LS.user, null); },
+
+  async initSession() {
+    const tk = this.token();
+    if (!tk) return;
+    try {
+      const resp = await fetch("/api/auth/me", { headers: { Authorization: "Bearer " + tk } });
+      const data = await resp.json();
+      if (data.ok && data.user) {
+        setLS(LS.user, data.user);
+        if (Array.isArray(data.chats)) {
+          setLS(LS.chatsPrefix + data.user.id, data.chats);
+        }
+      }
+    } catch {}
+  },
+
+  async register(nombre, email, password) {
+    try {
+      const resp = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, email, password })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || "No se pudo registrar.");
+      localStorage.setItem(LS.token, data.token);
+      setLS(LS.user, data.user);
+      setLS(LS.chatsPrefix + data.user.id, data.chats || []);
+      return data.user;
+    } catch (err) {
+      if (err.message && !err.message.includes("Failed to fetch")) throw err;
+      // Fallback local si corre sin servidor
+      const users = getLS(LS.usersLocal, []);
+      if (users.some(u => u.email === email.toLowerCase())) throw new Error("Ese correo ya está registrado.");
+      const u = { id: "ul_" + Date.now(), nombre, email: email.toLowerCase(), password, favs: [] };
+      users.push(u);
+      setLS(LS.usersLocal, users);
+      setLS(LS.user, { id: u.id, nombre: u.nombre, email: u.email, favs: [] });
+      return u;
     }
-    const user = { id: "u" + Date.now(), nombre, email, pass, favs: [] };
-    users.push(user);
-    setLS(LS.users, users);
-    setLS(LS.session, { id: user.id, nombre: user.nombre, email: user.email });
-    return user;
   },
-  login(email, pass) {
-    const users = getLS(LS.users, []);
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
-    if (!user) throw new Error("Correo o contraseña incorrectos.");
-    setLS(LS.session, { id: user.id, nombre: user.nombre, email: user.email });
-    return user;
+
+  async login(email, password) {
+    try {
+      const resp = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || "Correo o contraseña incorrectos.");
+      localStorage.setItem(LS.token, data.token);
+      setLS(LS.user, data.user);
+      setLS(LS.chatsPrefix + data.user.id, data.chats || []);
+      return data.user;
+    } catch (err) {
+      if (err.message && !err.message.includes("Failed to fetch")) throw err;
+      const users = getLS(LS.usersLocal, []);
+      const u = users.find(x => x.email === email.toLowerCase() && x.password === password);
+      if (!u) throw new Error("Correo o contraseña incorrectos.");
+      setLS(LS.user, { id: u.id, nombre: u.nombre, email: u.email, favs: u.favs || [] });
+      return u;
+    }
   },
-  logout() { localStorage.removeItem(LS.session); },
+
+  async logout() {
+    const tk = this.token();
+    if (tk) {
+      fetch("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + tk } }).catch(() => {});
+    }
+    localStorage.removeItem(LS.token);
+    localStorage.removeItem(LS.user);
+  },
+
   getFavs() {
-    const cur = this.current();
-    if (!cur) return getLS("saboria_guest_favs_v5", []);
-    const user = getLS(LS.users, []).find(u => u.id === cur.id);
-    return user ? (user.favs || []) : [];
+    const u = this.current();
+    return u ? (u.favs || []) : getLS("saboria_guest_favs_v6", []);
   },
-  toggleFav(restId) {
-    const cur = this.current();
-    if (!cur) {
-      let gf = getLS("saboria_guest_favs_v5", []);
+
+  async toggleFav(restId) {
+    const u = this.current();
+    if (!u) {
+      let gf = getLS("saboria_guest_favs_v6", []);
       gf = gf.includes(restId) ? gf.filter(x => x !== restId) : [...gf, restId];
-      setLS("saboria_guest_favs_v5", gf);
+      setLS("saboria_guest_favs_v6", gf);
       return gf;
     }
-    const users = getLS(LS.users, []);
-    const idx = users.findIndex(u => u.id === cur.id);
-    if (idx >= 0) {
-      const f = users[idx].favs || [];
-      users[idx].favs = f.includes(restId) ? f.filter(x => x !== restId) : [...f, restId];
-      setLS(LS.users, users);
-      return users[idx].favs;
+    const f = u.favs || [];
+    u.favs = f.includes(restId) ? f.filter(x => x !== restId) : [...f, restId];
+    setLS(LS.user, u);
+    const tk = this.token();
+    if (tk) {
+      fetch("/api/user/favs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk },
+        body: JSON.stringify({ favs: u.favs })
+      }).catch(() => {});
     }
-    return [];
+    return u.favs;
+  }
+};
+
+/* ==========================================================================
+   4. GESTOR DE CONVERSACIONES GUARDADAS POR USUARIO (SIDEBAR IZQUIERDO)
+   ========================================================================== */
+const ChatStore = {
+  key() {
+    const u = Auth.current();
+    return LS.chatsPrefix + (u ? u.id : "guest");
+  },
+  all() {
+    return getLS(this.key(), []);
+  },
+  saveAll(list) {
+    setLS(this.key(), list.slice(0, 40));
+    const u = Auth.current();
+    const tk = Auth.token();
+    if (u && tk) {
+      fetch("/api/user/chats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk },
+        body: JSON.stringify({ chats: list.slice(0, 40) })
+      }).catch(() => {});
+    }
+  },
+  createNew() {
+    const id = "chat_" + Date.now();
+    const chat = {
+      id,
+      title: "Nueva conversación",
+      updatedAt: new Date().toISOString(),
+      messages: [],
+      recommendedIds: [],
+      filters: { barrio: "", tipo: "", precio: "", extra: "" }
+    };
+    const list = [chat, ...this.all()];
+    this.saveAll(list);
+    return chat;
+  },
+  get(id) {
+    return this.all().find(c => c.id === id) || null;
+  },
+  update(id, patch) {
+    const list = this.all();
+    const idx = list.findIndex(c => c.id === id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...patch, updatedAt: new Date().toISOString() };
+      // Mover el chat actualizado arriba de todo
+      const [updated] = list.splice(idx, 1);
+      list.unshift(updated);
+      this.saveAll(list);
+    }
+  },
+  remove(id) {
+    const list = this.all().filter(c => c.id !== id);
+    this.saveAll(list);
   }
 };
 
@@ -595,28 +706,30 @@ const DB = {
 };
 
 /* ==========================================================================
-   4. MOTOR DE FILTRADO ESTRICTO (NO TRAE CUALQUIER COSA)
+   5. MOTOR DE FILTRADO ESTRICTO (NO TRAE CUALQUIER COSA)
    ========================================================================== */
-const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 const SINONIMOS = {
-  "Parrilla": ["parrilla", "asado", "carne", "bife", "choripan", "vacio", "entraña", "achuras", "parrillada", "pamplona"],
-  "Sushi": ["sushi", "rolls", "roll", "sashimi", "nikkei", "salmon", "salmón"],
-  "Pizzería": ["pizza", "pizzeria", "muzza", "fugazzeta", "napolitana", "masa madre", "faina"],
+  "Parrilla": ["parrilla", "asado", "carne", "bife", "choripan", "vacio", "entraña", "achuras", "parrillada", "asador"],
+  "Pizzería": ["pizza", "pizzeria", "muzza", "fugazzeta", "napolitana", "masa madre", "faina", "canchera"],
   "Italiana": ["italiana", "pasta", "pastas", "sorrentinos", "ravioles", "risotto", "lasagna", "fideos", "fusilli"],
   "Bodegón": ["bodegon", "milanesa", "milanga", "tortilla", "casero", "cantina", "empanadas", "picada"],
-  "Veggie": ["veggie", "vegano", "vegana", "vegetariano", "plant based", "organico", "hongos"],
-  "Saludable": ["saludable", "sano", "ensalada", "liviano", "fit"],
-  "Peruana": ["peruana", "ceviche", "lomo saltado", "pisco", "tiradito"],
-  "Mexicana": ["mexicana", "tacos", "burrito", "guacamole", "nachos", "margarita"],
+  "Bar Notable": ["bar notable", "notable", "historico", "antiguo"],
+  "Café / Brunch": ["cafe", "café", "brunch", "desayuno", "merienda", "torta", "dulce", "medialunas"],
+  "Cervecería": ["cerveza", "birra", "cerveceria", "ipa", "chopp", "pub"],
   "Hamburguesería": ["hamburguesa", "hamburguesas", "burger", "burgers"],
-  "Cervecería": ["cerveza", "birra", "cerveceria", "ipa", "pinta"],
-  "Café / Brunch": ["cafe", "café", "brunch", "desayuno", "merienda", "torta", "dulce", "croissant"],
-  "Árabe / Armenia": ["arabe", "armenia", "hummus", "keppe", "shawarma"],
+  "Bar / Coctelería": ["bar", "tragos", "cocteleria", "cocktail", "vermouth", "jazz"],
+  "Veggie": ["veggie", "vegano", "vegana", "vegetariano", "plant based", "organico"],
+  "Saludable": ["saludable", "sano", "ensalada", "liviano", "natural"],
+  "Peruana": ["peruana", "ceviche", "lomo saltado", "pisco", "tiradito"],
+  "Sushi": ["sushi", "rolls", "roll", "nikkei", "salmon", "salmón"],
   "Española": ["española", "paella", "pintxos", "tapas", "rabas"],
   "Mariscos": ["mariscos", "pescado", "rabas", "paella"],
+  "Tanguería": ["tango", "tangueria", "show", "folklore", "peña"],
+  "Argentina": ["argentina", "criolla", "locro", "pastel de papa"],
   "Autor": ["autor", "gourmet", "degustacion"],
-  "Francesa": ["francesa", "bistro"]
+  "Heladería / Café": ["helado", "heladeria", "dulce de leche"]
 };
 
 const agent = {
@@ -633,7 +746,6 @@ const agent = {
     let detectoPrecio = "";
     let detectoExtra = "";
 
-    // 1. Detectar cualquiera de los 48 barrios de CABA
     for (const b of BARRIOS_CABA) {
       if (t.includes(norm(b))) {
         detectoBarrio = b;
@@ -641,9 +753,10 @@ const agent = {
       }
     }
     if (!detectoBarrio && t.includes("abasto")) detectoBarrio = "Balvanera";
-    if (!detectoBarrio && (t.includes("centro") || t.includes("corrientes"))) detectoBarrio = "San Nicolás";
+    if (!detectoBarrio && (t.includes("centro") || t.includes("corrientes") || t.includes("tribunales") || t.includes("obelisco"))) detectoBarrio = "San Nicolás";
+    if (!detectoBarrio && t.includes("congreso")) detectoBarrio = "Monserrat";
+    if (!detectoBarrio && t.includes("paternal")) detectoBarrio = "La Paternal";
 
-    // 2. Detectar tipo de cocina
     for (const [canon, lista] of Object.entries(SINONIMOS)) {
       if (lista.some(pal => new RegExp(`\\b${norm(pal)}\\b`).test(t))) {
         detectoTipo = canon;
@@ -651,19 +764,14 @@ const agent = {
       }
     }
 
-    // 3. Detectar precio
     if (/\$\$\$|caro|lujo|premium|elegante/.test(t)) detectoPrecio = "$$$";
     else if (/\$\$|intermedio|moderado|no muy car/.test(t)) detectoPrecio = "$$";
     else if (/(^|\s)\$(\s|$)|barato|barata|economico|economica|accesible/.test(t)) detectoPrecio = "$";
 
-    // 4. Detectar extras
-    if (/terraza|patio|aire libre|vereda/.test(t)) detectoExtra = "terraza";
-    else if (/vino|malbec|cava/.test(t)) detectoExtra = "vino";
-    else if (/veggie|vegano|vegetariano/.test(t)) detectoExtra = "veggie";
-    else if (/perro|mascota|pet/.test(t)) detectoExtra = "pet friendly";
-    else if (/delivery|envio/.test(t)) detectoExtra = "delivery";
+    if (/terraza|patio|aire libre|vereda|jardin/.test(t)) detectoExtra = "terraza";
+    else if (/vino|malbec|cava|vinoteca/.test(t)) detectoExtra = "vino";
+    else if (/veggie|vegano|vegetariano|organico/.test(t)) detectoExtra = "veggie";
 
-    // Si el usuario escribe una consulta nueva con barrio o cocina nueva, reemplazamos para no mezclar con búsquedas previas
     if (detectoBarrio) this.state.barrio = detectoBarrio;
     if (detectoTipo) {
       if (this.state.tipo && this.state.tipo !== detectoTipo && !detectoBarrio) {
@@ -677,15 +785,12 @@ const agent = {
     const stop = new Set(["quiero","busco","comer","cenar","almorzar","algo","barato","caro","rico","bueno","buena","mejor","mejores","restaurante","restaurantes","lugar","lugares","caba","buenos","aires","para","con","sin","una","uno","unos","unas","que","tenga","donde","ir","hoy","noche","recomenda","recomendame"]);
     const kws = t.split(/[^a-zñ]+/).filter(w => w.length >= 4 && !stop.has(w) && w !== norm(detectoBarrio));
     this.state.keywords = [...new Set(kws)].slice(0, 6);
-
-    return { detectoBarrio, detectoTipo, detectoPrecio, detectoExtra };
   },
 
   buscarExacto() {
     const all = DB.getAll();
     const s = this.state;
 
-    // Filtrado estricto: SOLO devuelve lugares que coincidan con lo pedido
     let filtrados = all.filter(r => {
       if (s.barrio && norm(r.barrio) !== norm(s.barrio)) return false;
       if (s.tipo && !r.tipos.some(tp => norm(tp).includes(norm(s.tipo)) || norm(s.tipo).includes(norm(tp)))) return false;
@@ -694,7 +799,6 @@ const agent = {
       return true;
     });
 
-    // Si no hubo filtro estructurado pero escribió palabras sueltas (ej: "provoleta", "fugazzeta", "ping pong")
     if (!s.barrio && !s.tipo && !s.precio && !s.extra && s.keywords.length) {
       filtrados = all.filter(r => {
         const blob = norm(`${r.nombre} ${r.descripcion} ${r.keywords.join(" ")} ${r.resenas.map(x => x.t).join(" ")}`);
@@ -718,10 +822,11 @@ const agent = {
 };
 
 /* ==========================================================================
-   5. CONTROLADOR DE INTERFAZ + CONEXIÓN CON CLAUDE (/api/chat)
+   6. CONTROLADOR DE INTERFAZ
    ========================================================================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let activeChatId = null;
 
 function toast(msg) {
   const t = $("toast");
@@ -740,7 +845,7 @@ function resaltar(texto, keys) {
   return out;
 }
 
-// Navegación entre pestañas
+// Navegación
 document.querySelectorAll("nav button").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
@@ -752,7 +857,6 @@ document.querySelectorAll("nav button").forEach(btn => {
   };
 });
 
-// Poblar selects con los 48 barrios de CABA y cocinas
 function initSelects() {
   const barriosOpts = BARRIOS_CABA.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
   $("selBarrio").innerHTML = `<option value="">📍 Todos los barrios (48)</option>` + barriosOpts;
@@ -781,47 +885,114 @@ function aplicarSelects() {
   mostrarResultadosLocales(false);
 }
 
-// Chat
-function addMsg(html, who = "bot", quicks = []) {
+// --- GESTIÓN DEL SIDEBAR DE CHATS ---
+function renderSidebarChats() {
+  const u = Auth.current();
+  $("sidebarUserLabel").textContent = u ? `Chats de ${u.nombre}` : "Chats (iniciá sesión para guardar)";
+  const list = ChatStore.all();
+  const box = $("chatHistoryList");
+
+  if (!list.length) {
+    box.innerHTML = `<div class="mut" style="padding:10px 6px">Todavía no tenés chats guardados.</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(c => `
+    <div class="chat-item ${c.id === activeChatId ? "active" : ""}" onclick="cargarChat('${c.id}')">
+      <span class="chat-item-title">💬 ${esc(c.title)}</span>
+      <button class="chat-del" title="Eliminar chat" onclick="borrarChat('${c.id}', event)">✕</button>
+    </div>
+  `).join("");
+}
+
+function crearNuevoChat() {
+  agent.reset();
+  syncSelectsFromAgent();
+  const chat = ChatStore.createNew();
+  activeChatId = chat.id;
+  $("currentChatTitle").textContent = chat.title;
+  $("resCount").textContent = `${DB.getAll().length} locales`;
+  $("results").innerHTML = `<div class="empty">💬 <b>Escribile al agente en el chat</b><br><br>Busca entre los <b>${DB.getAll().length} establecimientos reales de CABA</b> y te muestra las <b>3 mejores opciones</b> con foto y reseñas.</div>`;
+
+  const u = Auth.current();
+  const saludo = u ? `¡Hola <b>${esc(u.nombre)}</b>! 👋` : "¡Hola! 👋";
+  const msgInicial = `${saludo} Soy <b>SaborIA</b>, tu agente gastronómico de <b>CABA</b>.<br><br>Tengo cargados <b>${DB.getAll().length} establecimientos reales</b> en los <b>48 barrios</b> de la ciudad. Pedime por barrio, tipo de comida, precio o palabras clave de reseñas.`;
+
+  ChatStore.update(activeChatId, {
+    messages: [{ role: "assistant", html: msgInicial, text: msgInicial.replace(/<[^>]+>/g, "") }]
+  });
+  cargarChat(activeChatId);
+}
+
+function cargarChat(id) {
+  const chat = ChatStore.get(id);
+  if (!chat) return;
+  activeChatId = chat.id;
+  $("currentChatTitle").textContent = chat.title;
+  renderSidebarChats();
+
+  const box = $("messages");
+  box.innerHTML = "";
+
+  chat.messages.forEach((m, idx) => {
+    const div = document.createElement("div");
+    div.className = "msg " + (m.role === "user" ? "user" : "bot");
+    div.innerHTML = m.html || esc(m.text);
+    box.appendChild(div);
+
+    if (idx === 0 && chat.messages.length === 1) {
+      const qDiv = document.createElement("div");
+      qDiv.className = "quick";
+      [
+        "Parrilla en Palermo",
+        "Bar notable en San Telmo",
+        "Pizza en Villa Crespo",
+        "Bodegón barato en Boedo",
+        "Veggie saludable en Palermo"
+      ].forEach(txt => {
+        const b = document.createElement("button");
+        b.textContent = txt;
+        b.onclick = () => { $("chatInput").value = txt; enviarChat(); };
+        qDiv.appendChild(b);
+      });
+      box.appendChild(qDiv);
+    }
+  });
+  box.scrollTop = box.scrollHeight;
+
+  if (chat.filters) {
+    agent.state = { ...agent.state, ...chat.filters };
+    syncSelectsFromAgent();
+  }
+
+  if (chat.recommendedIds && chat.recommendedIds.length) {
+    const elegidos = chat.recommendedIds.map(rid => DB.getById(rid)).filter(Boolean);
+    if (elegidos.length) {
+      $("resCount").textContent = `${elegidos.length} recomendado${elegidos.length > 1 ? "s" : ""}`;
+      $("results").innerHTML = elegidos.map((r, i) => renderCardResultado(r, i)).join("");
+    }
+  }
+}
+
+function borrarChat(id, ev) {
+  ev.stopPropagation();
+  ChatStore.remove(id);
+  const rest = ChatStore.all();
+  if (rest.length) {
+    cargarChat(rest[0].id);
+  } else {
+    crearNuevoChat();
+  }
+  toast("Conversación eliminada");
+}
+
+function appendMessageToUI(html, who) {
   const box = $("messages");
   const div = document.createElement("div");
   div.className = "msg " + who;
   div.innerHTML = html;
   box.appendChild(div);
-
-  if (quicks.length) {
-    const qDiv = document.createElement("div");
-    qDiv.className = "quick";
-    quicks.forEach(txt => {
-      const b = document.createElement("button");
-      b.textContent = txt;
-      b.onclick = () => {
-        $("chatInput").value = txt;
-        enviarChat();
-      };
-      qDiv.appendChild(b);
-    });
-    box.appendChild(qDiv);
-  }
   box.scrollTop = box.scrollHeight;
-}
-
-function inicioChat() {
-  $("messages").innerHTML = "";
-  const u = Auth.current();
-  const saludo = u ? `¡Hola <b>${esc(u.nombre)}</b>! 👋` : "¡Hola! 👋";
-  addMsg(
-    `${saludo} Soy <b>SaborIA</b>, tu agente gastronómico de <b>CABA</b>.<br><br>
-    Decime en qué barrio estás (tengo los <b>48 barrios</b> cargados), qué tenés ganas de comer o cuánto querés gastar, y te recomiendo los <b>3 mejores restaurantes</b> con fotos reales y reseñas.`,
-    "bot",
-    [
-      "Parrilla jugosa en Palermo",
-      "Pizza barata en Boedo",
-      "Sushi fresco en Belgrano",
-      "Veggie con terraza en San Telmo",
-      "Bodegón abundante en Caballito"
-    ]
-  );
 }
 
 async function enviarChat() {
@@ -829,29 +1000,38 @@ async function enviarChat() {
   const txt = inp.value.trim();
   if (!txt) return;
   inp.value = "";
-  addMsg(esc(txt), "user");
 
-  const low = norm(txt);
-  if (low === "reiniciar" || low === "limpiar" || low === "nueva charla") {
-    reiniciarChat();
-    return;
+  if (!activeChatId || !ChatStore.get(activeChatId)) {
+    crearNuevoChat();
   }
 
-  if (low.includes("mas barato") || low.includes("más barato")) {
+  const chat = ChatStore.get(activeChatId);
+  const userHtml = esc(txt);
+  appendMessageToUI(userHtml, "user");
+
+  // Si es el primer mensaje del usuario, usamos su texto como título en el historial lateral
+  const esPrimerMensaje = chat.messages.filter(m => m.role === "user").length === 0;
+  const nuevoTitulo = esPrimerMensaje ? txt.slice(0, 38) + (txt.length > 38 ? "..." : "") : chat.title;
+  $("currentChatTitle").textContent = nuevoTitulo;
+
+  const nuevosMsgs = [...chat.messages, { role: "user", html: userHtml, text: txt }];
+  ChatStore.update(activeChatId, { title: nuevoTitulo, messages: nuevosMsgs });
+  renderSidebarChats();
+
+  if (norm(txt).includes("mas barato") || norm(txt).includes("más barato")) {
     agent.state.precio = "$";
   } else {
     agent.analizarMensaje(txt);
   }
   syncSelectsFromAgent();
 
-  // Pre-filtramos candidatos relevantes para pasarle a la IA solo lo pertinente (evita que invente o traiga cualquier cosa)
   const candidatos = agent.buscarExacto();
-  const listaParaIA = candidatos.length ? candidatos.slice(0, 15) : DB.getAll().slice(0, 25);
+  const listaParaIA = candidatos.length ? candidatos.slice(0, 20) : DB.getAll().slice(0, 25);
 
   const box = $("messages");
   const loadingDiv = document.createElement("div");
   loadingDiv.className = "msg bot";
-  loadingDiv.innerHTML = "⏳ <i>Analizando reseñas y opciones con IA...</i>";
+  loadingDiv.innerHTML = "⏳ <i>Analizando establecimientos y reseñas con IA...</i>";
   box.appendChild(loadingDiv);
   box.scrollTop = box.scrollHeight;
 
@@ -861,6 +1041,7 @@ async function enviarChat() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mensaje: txt,
+        historial: nuevosMsgs.slice(-6).map(m => ({ role: m.role, text: m.text })),
         restaurantes: listaParaIA
       })
     });
@@ -877,9 +1058,25 @@ async function enviarChat() {
       reply = reply.replace(match[0], "").trim();
     }
 
-    addMsg(esc(reply).replace(/\n/g, "<br>"), "bot", ["Más barato", "Con terraza", "Reiniciar"]);
+    const botHtml = esc(reply).replace(/
+/g, "<br>");
+    appendMessageToUI(botHtml, "bot");
 
     const elegidos = ids.map(id => DB.getById(id)).filter(Boolean);
+    const finalIds = elegidos.length ? elegidos.map(r => r.id) : candidatos.slice(0, 3).map(r => r.id);
+
+    ChatStore.update(activeChatId, {
+      messages: [...nuevosMsgs, { role: "assistant", html: botHtml, text: reply }],
+      recommendedIds: finalIds,
+      filters: {
+        barrio: agent.state.barrio,
+        tipo: agent.state.tipo,
+        precio: agent.state.precio,
+        extra: agent.state.extra
+      }
+    });
+    renderSidebarChats();
+
     if (elegidos.length) {
       $("resCount").textContent = `${elegidos.length} recomendado${elegidos.length > 1 ? "s" : ""} por IA`;
       $("results").innerHTML = elegidos.map((r, idx) => renderCardResultado(r, idx)).join("");
@@ -892,7 +1089,7 @@ async function enviarChat() {
   }
 }
 
-function mostrarResultadosLocales(responderEnChat = false) {
+function mostrarResultadosLocales(guardarEnChat = false) {
   const lista = agent.buscarExacto();
   const s = agent.state;
   const top3 = lista.slice(0, 3);
@@ -906,12 +1103,11 @@ function mostrarResultadosLocales(responderEnChat = false) {
         <button class="btn acc" onclick="quitarFiltroBarrio()">Buscar ${esc(s.tipo || "opciones")} en otros barrios de CABA</button>
       </div>`;
     $("resCount").textContent = "0 coincidencias exactas";
-    if (responderEnChat) {
-      addMsg(
-        `No encontré coincidencias exactas para <b>${esc(desc || "tu pedido")}</b>. ¿Querés que busque en otros barrios de CABA?`,
-        "bot",
-        ["Buscar en toda CABA", "Reiniciar"]
-      );
+    if (guardarEnChat && activeChatId) {
+      const msg = `No encontré coincidencias exactas para <b>${esc(desc || "tu pedido")}</b> en la base. Probá quitar el filtro de barrio.`;
+      appendMessageToUI(msg, "bot");
+      const c = ChatStore.get(activeChatId);
+      if (c) ChatStore.update(activeChatId, { messages: [...c.messages, { role: "assistant", html: msg, text: msg }] });
     }
     return;
   }
@@ -919,13 +1115,17 @@ function mostrarResultadosLocales(responderEnChat = false) {
   $("resCount").textContent = `${lista.length} encontrado${lista.length > 1 ? "s" : ""}`;
   resBox.innerHTML = top3.map((r, idx) => renderCardResultado(r, idx)).join("");
 
-  if (responderEnChat) {
+  if (guardarEnChat && activeChatId) {
     const nombres = top3.map((r, i) => `<b>${i + 1}. ${esc(r.nombre)}</b> (${esc(r.barrio)} · ${r.precio})`).join("<br>");
-    addMsg(
-      `🎯 Elegí estos <b>${top3.length} lugares</b> según tu pedido:<br><br>${nombres}`,
-      "bot",
-      ["Más barato", "Con terraza", "Reiniciar"]
-    );
+    const msg = `🎯 Elegí estos <b>${top3.length} establecimientos</b> de CABA:<br><br>${nombres}`;
+    appendMessageToUI(msg, "bot");
+    const c = ChatStore.get(activeChatId);
+    if (c) {
+      ChatStore.update(activeChatId, {
+        messages: [...c.messages, { role: "assistant", html: msg, text: msg.replace(/<[^>]+>/g, "") }],
+        recommendedIds: top3.map(r => r.id)
+      });
+    }
   }
 }
 
@@ -935,21 +1135,13 @@ function quitarFiltroBarrio() {
   mostrarResultadosLocales(true);
 }
 
-function reiniciarChat() {
-  agent.reset();
-  syncSelectsFromAgent();
-  $("resCount").textContent = `${DB.getAll().length} locales disponibles`;
-  $("results").innerHTML = `<div class="empty">💬 <b>Escribile al agente a la izquierda</b><br><br>Te analiza las reseñas y te devuelve las <b>3 mejores opciones</b> con fotos reales del lugar y explicación detallada.</div>`;
-  inicioChat();
-}
-
 function renderCardResultado(r, idx) {
   const medallas = ["🥇 #1 Recomendado", "🥈 #2 Opción", "🥉 #3 Opción"];
   const favs = Auth.getFavs();
   const isFav = favs.includes(r.id);
   const why = r.hits?.length
-    ? `Coincide con <b>${esc(r.hits.join(", "))}</b> en las reseñas.`
-    : `Destacado en <b>${esc(r.barrio)}</b> con calificación ★ ${r.rating}.`;
+    ? `Coincide con <b>${esc(r.hits.join(", "))}</b> en reseñas.`
+    : `Ubicado en <b>${esc(r.barrio)}</b> · ★ ${r.rating}.`;
 
   return `
     <div class="res-card">
@@ -960,7 +1152,7 @@ function renderCardResultado(r, idx) {
       </div>
       <div class="res-body">
         <div class="row" style="justify-content:space-between">
-          <h3 style="margin:0;font-size:17px">${esc(r.nombre)}</h3>
+          <h3 style="margin:0;font-size:16px">${esc(r.nombre)}</h3>
           <span class="stars">★ ${r.rating} <span class="mut">(${r.nResenas})</span></span>
         </div>
         <div class="meta">
@@ -971,7 +1163,7 @@ function renderCardResultado(r, idx) {
         <div class="why">✨ ${why}</div>
         ${r.resenas.slice(0, 2).map(rev => `<div class="rev">“${resaltar(rev.t, r.hits)}” — <b>${esc(rev.a)} ★${rev.r}</b></div>`).join("")}
         <div class="btns">
-          <button class="btn primary" onclick="abrirDetalle('${r.id}')">📸 Ver fotos y reseñas</button>
+          <button class="btn primary" onclick="abrirDetalle('${r.id}')">📸 Ver fotos, dirección y reseñas</button>
         </div>
       </div>
     </div>
@@ -989,7 +1181,7 @@ function renderExplorar() {
     if (b && r.barrio !== b) return false;
     if (tp && !r.tipos.some(x => norm(x).includes(norm(tp)))) return false;
     if (q) {
-      const blob = norm(`${r.nombre} ${r.barrio} ${r.tipos.join(" ")} ${r.descripcion} ${r.keywords.join(" ")}`);
+      const blob = norm(`${r.nombre} ${r.barrio} ${r.direccion} ${r.tipos.join(" ")} ${r.descripcion} ${r.keywords.join(" ")}`);
       if (!blob.includes(q)) return false;
     }
     return true;
@@ -999,17 +1191,25 @@ function renderExplorar() {
   else if (sort === "barato") lista.sort((a, b) => (a.promedio || 0) - (b.promedio || 0));
   else if (sort === "resenas") lista.sort((a, b) => b.nResenas - a.nResenas);
 
-  $("expCount").textContent = `Mostrando ${lista.length} de ${DB.getAll().length} restaurantes en CABA`;
+  $("expCount").textContent = `Mostrando ${lista.length} de ${DB.getAll().length} establecimientos reales en CABA`;
   $("gridExplorar").innerHTML = lista.length
     ? lista.map((r, i) => renderCardResultado(r, i)).join("")
-    : `<div class="empty">No hay restaurantes con esos filtros.</div>`;
+    : `<div class="empty">No hay establecimientos con esos filtros.</div>`;
 }
 
 // Favoritos
-function toggleFav(id) {
-  Auth.toggleFav(id);
+async function toggleFav(id) {
+  await Auth.toggleFav(id);
   updateFavCount();
-  if ($("results").querySelector(".res-card")) mostrarResultadosLocales(false);
+  if ($("results").querySelector(".res-card")) {
+    const chat = ChatStore.get(activeChatId);
+    if (chat && chat.recommendedIds?.length) {
+      const elegidos = chat.recommendedIds.map(rid => DB.getById(rid)).filter(Boolean);
+      $("results").innerHTML = elegidos.map((r, i) => renderCardResultado(r, i)).join("");
+    } else {
+      mostrarResultadosLocales(false);
+    }
+  }
   if ($("view-explorar").classList.contains("active")) renderExplorar();
   if ($("view-favs").classList.contains("active")) renderFavs();
   toast("❤️ Favoritos actualizados");
@@ -1026,22 +1226,23 @@ function renderFavs() {
   const favs = Auth.getFavs().map(id => DB.getById(id)).filter(Boolean);
   $("gridFavs").innerHTML = favs.length
     ? favs.map((r, i) => renderCardResultado(r, i)).join("")
-    : `<div class="empty">Todavía no guardaste ningún restaurante. Tocá el 🤍 en cualquier tarjeta.</div>`;
+    : `<div class="empty">Todavía no guardaste ningún lugar. Tocá el 🤍 en cualquier tarjeta.</div>`;
 }
 
-// Modal Detalle con foto grande y reseñas
+// Modal Detalle
 function abrirDetalle(id) {
   const r = DB.getById(id);
   if (!r) return;
 
   $("detalleBox").innerHTML = `
-    <div style="position:relative;height:250px;border-radius:14px;overflow:hidden;margin-bottom:14px">
+    <div style="position:relative;height:240px;border-radius:14px;overflow:hidden;margin-bottom:14px">
       <img src="${esc(r.foto || FOTOS.bodegon)}" alt="${esc(r.nombre)}" style="width:100%;height:100%;object-fit:cover">
     </div>
     <div class="row" style="justify-content:space-between">
       <div>
         <h2 style="margin:0">${esc(r.nombre)}</h2>
         <div class="mut">📍 ${esc(r.direccion || r.barrio)} · Barrio: <b>${esc(r.barrio)}</b></div>
+        ${r.telefono ? `<div class="mut">📞 Teléfono: ${esc(r.telefono)}</div>` : ""}
       </div>
       <div class="stars" style="font-size:18px">★ ${r.rating} <span class="mut">(${r.nResenas})</span></div>
     </div>
@@ -1052,7 +1253,7 @@ function abrirDetalle(id) {
     </div>
     <p style="line-height:1.55">${esc(r.descripcion)}</p>
 
-    <h4>💬 Reseñas de clientes (${r.resenas.length})</h4>
+    <h4>💬 Reseñas (${r.resenas.length})</h4>
     ${r.resenas.map(x => `<div class="rev">“${esc(x.t)}” — <b>${esc(x.a)} ★${x.r}</b></div>`).join("")}
 
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1121,7 +1322,7 @@ function agregarRest() {
   toast(`✅ ${nombre} agregado en ${barrio}`);
 }
 
-// Autenticación (Iniciar sesión / Registrarse)
+// Autenticación
 function renderUserBox() {
   const u = Auth.current();
   const box = $("userArea");
@@ -1154,7 +1355,7 @@ function switchAuthTab(tab) {
   $("formReg").style.display = tab === "reg" ? "grid" : "none";
 }
 
-function hacerRegistro() {
+async function hacerRegistro() {
   const nombre = $("rNombre").value.trim();
   const email = $("rEmail").value.trim();
   const pass = $("rPass").value;
@@ -1162,35 +1363,51 @@ function hacerRegistro() {
     toast("Completá nombre, correo válido y contraseña (mín. 4 caracteres)");
     return;
   }
+  const btn = $("btnRegSubmit");
+  btn.disabled = true;
+  btn.textContent = "Creando cuenta...";
   try {
-    Auth.register(nombre, email, pass);
+    await Auth.register(nombre, email, pass);
     cerrarModales();
     renderUserBox();
-    inicioChat();
+    const chats = ChatStore.all();
+    if (chats.length) cargarChat(chats[0].id);
+    else crearNuevoChat();
     toast(`🎉 ¡Bienvenido/a, ${nombre}!`);
   } catch (e) {
     toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Crear cuenta gratis";
   }
 }
 
-function hacerLogin() {
+async function hacerLogin() {
   const email = $("lEmail").value.trim();
   const pass = $("lPass").value;
+  const btn = $("btnLoginSubmit");
+  btn.disabled = true;
+  btn.textContent = "Entrando...";
   try {
-    const u = Auth.login(email, pass);
+    const u = await Auth.login(email, pass);
     cerrarModales();
     renderUserBox();
-    inicioChat();
+    const chats = ChatStore.all();
+    if (chats.length) cargarChat(chats[0].id);
+    else crearNuevoChat();
     toast(`👋 ¡Hola de nuevo, ${u.nombre}!`);
   } catch (e) {
     toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Entrar a mi cuenta";
   }
 }
 
-function cerrarSesion() {
-  Auth.logout();
+async function cerrarSesion() {
+  await Auth.logout();
   renderUserBox();
-  inicioChat();
+  crearNuevoChat();
   toast("Sesión cerrada");
 }
 
@@ -1199,10 +1416,18 @@ function cerrarModales() {
   $("modalAuth").classList.remove("open");
 }
 
-// Inicialización
-initSelects();
-renderUserBox();
-inicioChat();
+// Arranque
+(async function boot() {
+  initSelects();
+  await Auth.initSession();
+  renderUserBox();
+  const existentes = ChatStore.all();
+  if (existentes.length) {
+    cargarChat(existentes[0].id);
+  } else {
+    crearNuevoChat();
+  }
+})();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
 </body>
