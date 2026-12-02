@@ -1058,8 +1058,8 @@ async function enviarChat() {
       reply = reply.replace(match[0], "").trim();
     }
 
-    const botHtml = esc(reply).replace(/
-/g, "<br>");
+    const botHtml = esc(reply).replace(/<br>/g, "<br>");
+
     appendMessageToUI(botHtml, "bot");
 
     const elegidos = ids.map(id => DB.getById(id)).filter(Boolean);
