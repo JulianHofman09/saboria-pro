@@ -71,7 +71,7 @@
   .view { display: none; flex: 1; }
   .view.active { display: block; }
 
-  /* LAYOUT TIPO CHATGPT / CLAUDE: SIDEBAR HISTORIAL + CHAT GIGANTE + PANEL RESULTADOS */
+  /* LAYOUT TIPO CHATGPT / CLAUDE */
   .workspace {
     display: grid;
     grid-template-columns: 260px 1.65fr 1fr;
@@ -126,7 +126,7 @@
   .chat-item:hover .chat-del { opacity: 1; }
   .chat-del:hover { color: var(--acc); background: rgba(255,90,60,0.15); }
 
-  /* COLUMNA CENTRAL: CHAT GIGANTE PROTAGONISTA */
+  /* COLUMNA CENTRAL: CHAT */
   .chat-main {
     display: flex; flex-direction: column;
     height: 100%; overflow: hidden;
@@ -183,7 +183,7 @@
     padding: 0 22px; cursor: pointer; font-size: 15px;
   }
 
-  /* COLUMNA DERECHA: FILTROS + TOP 3 CON FOTOS */
+  /* COLUMNA DERECHA: FILTROS + TOP 3 */
   .side-results {
     display: flex; flex-direction: column; gap: 12px;
     padding: 14px; overflow-y: auto; height: 100%;
@@ -203,7 +203,7 @@
   }
   select:focus, input:focus { border-color: var(--acc); }
 
-  /* TARJETA DE RESULTADO CON FOTO REAL */
+  /* TARJETA DE RESULTADO */
   .res-card {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); overflow: hidden;
@@ -302,7 +302,7 @@
   <div class="user-box" id="userArea"></div>
 </header>
 
-<!-- VISTA 1: WORKSPACE COMPLETO (HISTORIAL LATERAL + CHAT GIGANTE + TOP 3) -->
+<!-- VISTA 1: WORKSPACE COMPLETO -->
 <section id="view-chat" class="view active">
   <div class="workspace">
     <!-- BARRA LATERAL DE CHATS GUARDADOS -->
@@ -315,7 +315,7 @@
       <div class="chat-list" id="chatHistoryList"></div>
     </aside>
 
-    <!-- CHAT PRINCIPAL GIGANTE -->
+    <!-- CHAT PRINCIPAL -->
     <main class="chat-main">
       <div class="chat-head">
         <div>
@@ -331,7 +331,7 @@
       </div>
     </main>
 
-    <!-- COLUMNA DERECHA: FILTROS + TOP 3 CON FOTOS -->
+    <!-- COLUMNA DERECHA: FILTROS + TOP 3 -->
     <aside class="side-results">
       <div class="card">
         <div class="row" style="justify-content:space-between">
@@ -427,12 +427,12 @@
   </div>
 </section>
 
-<!-- MODAL DETALLE CON FOTO Y RESEÑAS -->
+<!-- MODAL DETALLE -->
 <div id="modalDetalle" class="modal-bg" onclick="if(event.target.id==='modalDetalle')cerrarModales()">
   <div class="modal-box" id="detalleBox"></div>
 </div>
 
-<!-- MODAL INICIAR SESIÓN / REGISTRARSE -->
+<!-- MODAL AUTH -->
 <div id="modalAuth" class="modal-bg" onclick="if(event.target.id==='modalAuth')cerrarModales()">
   <div class="modal-box modal-sm">
     <div class="tabs-auth">
@@ -458,7 +458,7 @@
 
 <script>
 /* ==========================================================================
-   1. LOS 48 BARRIOS OFICIALES DE CABA
+1. LOS 48 BARRIOS OFICIALES DE CABA
    ========================================================================== */
 const BARRIOS_CABA = [
   "Agronomía","Almagro","Balvanera","Barracas","Belgrano","Boedo","Caballito",
@@ -473,7 +473,7 @@ const BARRIOS_CABA = [
 ];
 
 /* ==========================================================================
-   2. FOTOS REALES POR RUBRO + LOS 124 ESTABLECIMIENTOS REALES DEL EXCEL
+2. FOTOS REALES POR RUBRO + LOS 124 ESTABLECIMIENTOS REALES
    ========================================================================== */
 const FOTOS = {
   parrilla: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
@@ -499,7 +499,7 @@ const SEED = RAW_EXCEL.map(r => ({
 }));
 
 /* ==========================================================================
-   3. SISTEMA DE USUARIOS, SESIÓN Y CHATS GUARDADOS (BACKEND + LOCALSTORAGE)
+3. SISTEMA DE USUARIOS, SESIÓN Y CHATS GUARDADOS
    ========================================================================== */
 const LS = {
   token: "saboria_token_v6",
@@ -546,7 +546,6 @@ const Auth = {
       return data.user;
     } catch (err) {
       if (err.message && !err.message.includes("Failed to fetch")) throw err;
-      // Fallback local si corre sin servidor
       const users = getLS(LS.usersLocal, []);
       if (users.some(u => u.email === email.toLowerCase())) throw new Error("Ese correo ya está registrado.");
       const u = { id: "ul_" + Date.now(), nombre, email: email.toLowerCase(), password, favs: [] };
@@ -618,7 +617,7 @@ const Auth = {
 };
 
 /* ==========================================================================
-   4. GESTOR DE CONVERSACIONES GUARDADAS POR USUARIO (SIDEBAR IZQUIERDO)
+4. GESTOR DE CONVERSACIONES GUARDADAS POR USUARIO
    ========================================================================== */
 const ChatStore = {
   key() {
@@ -662,7 +661,6 @@ const ChatStore = {
     const idx = list.findIndex(c => c.id === id);
     if (idx >= 0) {
       list[idx] = { ...list[idx], ...patch, updatedAt: new Date().toISOString() };
-      // Mover el chat actualizado arriba de todo
       const [updated] = list.splice(idx, 1);
       list.unshift(updated);
       this.saveAll(list);
@@ -706,9 +704,10 @@ const DB = {
 };
 
 /* ==========================================================================
-   5. MOTOR DE FILTRADO ESTRICTO (NO TRAE CUALQUIER COSA)
+5. MOTOR DE FILTRADO ESTRICTO
    ========================================================================== */
-const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const escRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const SINONIMOS = {
   "Parrilla": ["parrilla", "asado", "carne", "bife", "choripan", "vacio", "entraña", "achuras", "parrillada", "asador"],
@@ -758,7 +757,7 @@ const agent = {
     if (!detectoBarrio && t.includes("paternal")) detectoBarrio = "La Paternal";
 
     for (const [canon, lista] of Object.entries(SINONIMOS)) {
-      if (lista.some(pal => new RegExp(`\\b${norm(pal)}\\b`).test(t))) {
+      if (lista.some(pal => new RegExp("\\b" + escRegex(norm(pal)) + "\\b").test(t))) {
         detectoTipo = canon;
         break;
       }
@@ -822,7 +821,7 @@ const agent = {
 };
 
 /* ==========================================================================
-   6. CONTROLADOR DE INTERFAZ
+6. CONTROLADOR DE INTERFAZ
    ========================================================================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -840,7 +839,7 @@ function resaltar(texto, keys) {
   let out = esc(texto);
   (keys || []).forEach(k => {
     if (!k || k.length < 3) return;
-    try { out = out.replace(new RegExp(`(${k})`, "gi"), "<mark>$1</mark>"); } catch {}
+    try { out = out.replace(new RegExp(`(${escRegex(k)})`, "gi"), "<mark>$1</mark>"); } catch {}
   });
   return out;
 }
@@ -1009,7 +1008,6 @@ async function enviarChat() {
   const userHtml = esc(txt);
   appendMessageToUI(userHtml, "user");
 
-  // Si es el primer mensaje del usuario, usamos su texto como título en el historial lateral
   const esPrimerMensaje = chat.messages.filter(m => m.role === "user").length === 0;
   const nuevoTitulo = esPrimerMensaje ? txt.slice(0, 38) + (txt.length > 38 ? "..." : "") : chat.title;
   $("currentChatTitle").textContent = nuevoTitulo;
@@ -1058,8 +1056,7 @@ async function enviarChat() {
       reply = reply.replace(match[0], "").trim();
     }
 
-    const botHtml = esc(reply).replace(/
-/g, "<br>");
+    const botHtml = esc(reply).replace(/\n/g, "<br>");
     appendMessageToUI(botHtml, "bot");
 
     const elegidos = ids.map(id => DB.getById(id)).filter(Boolean);
