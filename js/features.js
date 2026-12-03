@@ -1,23 +1,103 @@
-/* SaborIA · Features v3: ruleta, cerca de mí, auth mock, nube, nube de keywords, IA resumen */
+/* SaborIA · Features v4: modo invitado limpio, cuentas con chats guardados, ruleta, cerca de mí, nube e IA */
 const API = ()=>{
   const custom=localStorage.getItem("saboria_api_base");
   if(custom) return custom.replace(/\/$/, "");
-  // en producción el backend sirve el front: usar mismo origen (/api/...)
   if(location.hostname && location.hostname!=="" && !location.href.startsWith("file:")) return "";
   return "http://localhost:3001";
 };
 
-// ---- usuario mock (futura auth Google) ----
-function currentUser(){ try{return JSON.parse(localStorage.getItem("saboria_user")||"null");}catch{return null;} }
-function loginMock(){
-  const u={name:"Invitado Foodie",email:"invitado@saboria.app",avatar:"🧑‍🍳",plan:"free"};
-  localStorage.setItem("saboria_user",JSON.stringify(u)); renderUser(); toast("👋 Sesión iniciada (mock). Próximo: Google OAuth");
+// ---- Autenticación (Invitado vs Cuenta Logueada) ----
+function currentUser(){
+  try {
+    const u = JSON.parse(localStorage.getItem("saboria_user") || "null");
+    return (u && u.email) ? u : null;
+  } catch { return null; }
 }
-function logout(){ localStorage.removeItem("saboria_user"); renderUser(); }
+
+function loginMock(){
+  const email = prompt("Ingresá tu email para iniciar sesión y guardar tus chats y favoritos:", "");
+  if (!email) return;
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail.includes("@")) {
+    toast("⚠️ Ingresá un email válido (ej: nombre@gmail.com)");
+    return;
+  }
+  const name = cleanEmail.split("@")[0];
+  const u = { name, email: cleanEmail, avatar: "🧑‍🍳", plan: "pro" };
+  localStorage.setItem("saboria_user", JSON.stringify(u));
+  sessionStorage.removeItem("saboria_guest_favs");
+  renderUser();
+  updateFavCount();
+  if ($("view-hist")?.classList.contains("active")) renderHist();
+  if ($("view-favs")?.classList.contains("active")) renderFavs();
+  toast(`👋 Sesión iniciada como ${name}. Tus chats se guardan en esta cuenta.`);
+}
+
+function logout(){
+  localStorage.removeItem("saboria_user");
+  sessionStorage.removeItem("saboria_guest_favs");
+  renderUser();
+  updateFavCount();
+  if (typeof reiniciarChat === "function") reiniciarChat();
+  if ($("view-hist")?.classList.contains("active")) renderHist();
+  if ($("view-favs")?.classList.contains("active")) renderFavs();
+  toast("🔒 Cerraste sesión · Ahora estás en modo invitado limpio");
+}
+
 function renderUser(){
-  const u=currentUser(); const el=$("userBox"); if(!el) return;
-  el.innerHTML=u?`<span>${u.avatar} ${esc(u.name)}</span> <button class="btn" onclick="logout()">Salir</button>`
-    :`<button class="btn primary" onclick="loginMock()">🔑 Entrar (demo)</button> <span class="mut">favs en nube cuando haya backend</span>`;
+  const u = currentUser();
+  const el = $("userBox");
+  if (!el) return;
+  el.innerHTML = u
+    ? `<span>${u.avatar} <b>${esc(u.name)}</b> <span class="mut">(${esc(u.email)})</span></span> <button class="btn" onclick="logout()">Cerrar sesión</button>`
+    : `<span class="mut">👤 Modo invitado · Iniciá sesión para guardar tus chats y favoritos</span> <button class="btn primary" onclick="loginMock()">🔑 Iniciar sesión</button>`;
+}
+
+// ---- Mejora de Historial: muestra aviso en invitado y permite restaurar chats en cuenta ----
+const _origRenderHist = typeof renderHist === "function" ? renderHist : null;
+window.renderHist = function(){
+  if (_origRenderHist) _origRenderHist();
+  const u = currentUser();
+  const listEl = $("histList");
+  if (!listEl) return;
+
+  if (!u) {
+    listEl.innerHTML = `<div class="empty">👤 Estás en <b>modo invitado</b>. Ningún chat previo se guarda ni se muestra acá.<br><br><button class="btn primary" onclick="loginMock()">🔑 Iniciar sesión para guardar tus chats</button></div>`;
+    return;
+  }
+
+  const h = DB.hist();
+  if (!h.length) {
+    listEl.innerHTML = `<div class="empty">Todavía no tenés chats guardados en <b>${esc(u.email)}</b>. Probá pedirle recomendaciones al agente.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = h.map((x, idx) => `
+    <div class="rev">
+      <div class="row">
+        <div>“${esc(x.q || x.resumen)}” → <b>${(x.top || []).map(id => esc(DB.getById(id)?.nombre || id)).join(" · ")}</b></div>
+        <span style="flex:1"></span>
+        ${x.chatHTML ? `<button class="btn primary" onclick="restaurarChat(${idx})">💬 Abrir chat</button>` : ""}
+      </div>
+      <div class="mut">${new Date(x.fecha).toLocaleString("es-AR")}</div>
+    </div>
+  `).join("");
+};
+
+function restaurarChat(idx){
+  const h = DB.hist();
+  const item = h[idx];
+  if (!item) return;
+  document.querySelector('nav button[data-view="chat"]')?.click();
+  if (item.estado && typeof agent !== "undefined") {
+    agent.estado = JSON.parse(JSON.stringify(item.estado));
+  }
+  if (item.chatHTML && $("messages")) {
+    $("messages").innerHTML = item.chatHTML;
+    $("messages").scrollTop = $("messages").scrollHeight;
+  }
+  if (typeof verTop === "function") verTop(false);
+  toast("💬 Chat restaurado");
 }
 
 // ---- ruleta ----
@@ -68,7 +148,6 @@ async function detalleConIA(id){
   <div class="mut">📍 <a target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(r.nombre+" "+(r.direccion||r.barrio))}">Ver en Google Maps</a> · 🧭 <a target="_blank" href="${mapsDir(r)}">Cómo llegar</a></div>
   <iframe title="mapa" style="width:100%;height:220px;border:0;border-radius:14px;margin-top:8px" loading="lazy" src="${mapsEmbed(r)}"></iframe>`;
 }
-// re-bindear: las cards llaman a abrirDetalle -> redirigir a IA
 window.abrirDetalle=detalleConIA;
 
 // ---- API base + sync nube ----
