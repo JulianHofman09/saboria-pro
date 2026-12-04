@@ -6,6 +6,10 @@
 <title>SaborIA Pro — Agente Gastronómico de CABA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ff5a3c">
+<meta name="description" content="SaborIA: agente IA que recomienda restaurantes reales de CABA por barrio, cocina, precio y reseñas. Top 3 con foto, mapa y comparador.">
+<meta property="og:title" content="SaborIA — Agente Gastronómico de CABA">
+<meta property="og:description" content="Decí qué querés comer y te doy el Top 3 con foto, mapa y reseñas. 331 locales reales.">
+<meta property="og:type" content="website">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -1788,6 +1792,301 @@ renderUserArea();
 const chatInicial = getActiveChat();
 renderSidebarChats();
 cargarChatEnPantalla(chatInicial);
+</script>
+<script>
+/* === SaborIA PRO v6 === */
+/* ============================================================
+   SaborIA PRO v6 — Mejora profesional (cargar ANTES del </body>)
+   Incluye: buscador hero con sugerencias, typing + streaming,
+   scroll-down, landing stats + top rated + ruleta + compartir,
+   skeleton cards, vacíos ilustrados, breadcrumbs, vista detalle tabs,
+   mapa fit + leyenda, toast con acción, atajos teclado, tour,
+   a11y + responsive + print.
+   No rompe nada existente: todo es aditivo y con guards.
+   ============================================================ */
+(function(){
+"use strict";
+if (window.__SABORIA_PRO_V6__) return; window.__SABORIA_PRO_V6__ = true;
+const $ = id => document.getElementById(id);
+const escS = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const normS = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+/* ---------- 1. CSS PRO (inyectado, no toca tu <style>) ---------- */
+const CSS = `
+.pro-hero{background:linear-gradient(135deg,#ff5a3c22,#ffb62714 45%,transparent),var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.pro-hero h2{margin:0 0 4px;font-size:21px;letter-spacing:-.4px}
+.pro-hero p{margin:0 0 10px;color:var(--mut);font-size:13.5px}
+.pro-search{position:relative}
+.pro-search input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 40px 12px 14px;color:var(--txt);font-size:14.5px;outline:none}
+.pro-search input:focus{border-color:var(--acc)}
+.pro-search .go{position:absolute;right:6px;top:6px;bottom:6px;border:0;border-radius:9px;padding:0 14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;cursor:pointer}
+.pro-sug{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#14161e;border:1px solid var(--border);border-radius:12px;overflow:hidden;z-index:60;display:none;box-shadow:0 16px 40px #000a}
+.pro-sug.open{display:block}
+.pro-sug button{display:flex;width:100%;gap:8px;align-items:center;background:none;border:0;color:var(--txt);padding:10px 12px;font-size:13.5px;cursor:pointer;text-align:left}
+.pro-sug button:hover,.pro-sug button.sel{background:#ffffff10}
+.pro-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.pro-kpis div{background:#ffffff06;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.pro-kpis b{font-size:17px}.pro-kpis span{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.typing{display:inline-flex;gap:4px;padding:6px 2px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.3;transform:none}50%{opacity:1;transform:translateY(-3px)}}
+.scrolldown{position:sticky;bottom:10px;align-self:center;background:#181a22;border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:12.5px;cursor:pointer;display:none;z-index:5}
+.skel{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface)}
+.skel .ph{height:150px;background:linear-gradient(90deg,#1d202b 25%,#262a38 50%,#1d202b 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+.skel .ln{height:12px;margin:10px 12px;border-radius:6px;background:linear-gradient(90deg,#1d202b 25%,#262a38 50%,#1d202b 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty-pro{text-align:center;padding:34px 18px;border:1.5px dashed rgba(255,255,255,.16);border-radius:16px;color:var(--mut)}
+.empty-pro .big{font-size:44px}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut);margin-bottom:8px;flex-wrap:wrap}
+.crumbs button{background:none;border:0;color:var(--acc2);cursor:pointer;font-weight:700;font-size:12.5px}
+.det-tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.det-tabs button{background:#ffffff08;border:1px solid var(--border);color:var(--txt);border-radius:999px;padding:7px 13px;font-size:12.8px;font-weight:700;cursor:pointer}
+.det-tabs button.on{background:var(--txt);color:#0b0c10}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:13.5px;margin:8px 0}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.bar{height:7px;background:#ffffff12;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ruleta-pro{text-align:center;padding:8px}
+.ruleta-pro .slot{font-size:58px;animation:slot .12s infinite}
+@keyframes slot{50%{transform:rotate(-6deg) scale(1.06)}}
+.tour-mask{position:fixed;inset:0;background:#000b;z-index:300;display:none;place-items:center;padding:18px}
+.tour-mask.open{display:grid}
+.tour-card{max-width:440px;background:var(--surface);border:1px solid var(--acc2);border-radius:18px;padding:22px}
+.tour-card h3{margin:0 0 6px}.tour-card p{color:var(--mut);font-size:14px;line-height:1.6}
+.tour-dots{display:flex;gap:6px;margin:12px 0}.tour-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff25}
+.tour-dots i.on{background:var(--acc2)}
+#toastAction{margin-left:10px;color:var(--acc2);font-weight:800;cursor:pointer;background:none;border:0}
+@media(max-width:768px){.pro-kpis{grid-template-columns:repeat(2,1fr)}.kv{grid-template-columns:1fr}}
+@media print{header,.chat-sidebar,.chat-main,.results-toolbar,.filter-bar,#compareBar,#toast{display:none!important}.side-results{overflow:visible}}
+`;
+const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+
+/* ---------- 2. Toast con acción ---------- */
+const _toast = window.toast;
+window.toastAction = function(msg, label, fn){
+  const el = $("toast"); if(!el){ _toast && _toast(msg); return; }
+  el.innerHTML = escS(msg) + ` <button id="toastAction">${escS(label||"Deshacer")}</button>`;
+  el.style.display = "block";
+  $("toastAction").onclick = ()=>{ el.style.display="none"; fn && fn(); };
+  clearTimeout(window._t); window._t = setTimeout(()=>el.style.display="none", 4200);
+};
+
+/* ---------- 3. Typing + streaming bot ---------- */
+window.botSay = async function(html, opts={}){
+  const box = $("messages"); if(!box) return;
+  const d = document.createElement("div"); d.className = "msg bot";
+  d.innerHTML = `<span class="typing"><i></i><i></i><i></i></span>`;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+  await new Promise(r=>setTimeout(r, opts.delay ?? 450));
+  if(opts.stream){ // efecto escritura
+    d.innerHTML = ""; const tmp = document.createElement("div"); tmp.innerHTML = html;
+    const text = tmp.textContent; d.textContent = "";
+    for(let i=0;i<text.length;i+=3){ d.textContent = text.slice(0,i+3); box.scrollTop = box.scrollHeight; await new Promise(r=>setTimeout(r,12)); }
+    d.innerHTML = html;
+  } else d.innerHTML = html;
+  box.scrollTop = box.scrollHeight; return d;
+};
+// botón bajar
+(function(){
+  const box = $("messages"); if(!box) return;
+  const b = document.createElement("button"); b.className="scrolldown"; b.textContent="↓ Bajar al último";
+  b.onclick = ()=> box.scrollTo({top:box.scrollHeight,behavior:"smooth"});
+  box.parentElement.style.position="relative"; box.after(b);
+  box.addEventListener("scroll", ()=>{ b.style.display = (box.scrollHeight-box.scrollTop-box.clientHeight>160)?"block":"none"; });
+})();
+
+/* ---------- 4. Hero en Explorar: buscador+sugerencias+kpis+ruleta ---------- */
+function stats(){
+  try{
+    const R = window.RESTS||[]; if(!R.length) return null;
+    const bar = new Set(R.map(r=>r.barrio)).size;
+    const prom = (R.reduce((s,r)=>s+(+r.rating||0),0)/R.length).toFixed(1);
+    return {n:R.length, bar, prom};
+  }catch{ return null; }
+}
+function topRated(n=5){ try{ return [...(window.RESTS||[])].sort((a,b)=>(b.rating*b.nResenas||0)-(a.rating*a.nResenas||0)).slice(0,n);}catch{return[]} }
+function initHero(){
+  const grid = $("gridExplorar"); if(!grid || $("proHero")) return;
+  const hero = document.createElement("div");
+  hero.className="pro-hero"; hero.id="proHero";
+  const s = stats();
+  hero.innerHTML = `
+    <h2>🔎 Explorá ${s?`<b>${s.n}</b> locales`:""} de CABA</h2>
+    <p>Buscá por nombre, plato, calle o reseña. Tocá una sugerencia o tirá la ruleta foodie.</p>
+    <div class="pro-search">
+      <input id="proSearch" placeholder="Ej: muzza en Corrientes, terraza en Palermo, bodegón barato…" autocomplete="off">
+      <button class="go" id="proGo">Buscar</button>
+      <div class="pro-sug" id="proSug"></div>
+    </div>
+    <div class="pro-kpis">
+      <div><b>${s?s.n:"–"}</b><span>locales</span></div>
+      <div><b>${s?s.bar:"–"}</b><span>barrios</span></div>
+      <div><b>★ ${s?s.prom:"–"}</b><span>rating medio</span></div>
+      <div><b>🎰</b><span><button id="proRuleta" style="background:none;border:0;color:var(--acc2);font-weight:800;cursor:pointer">Ruleta: sorprendeme</button></span></div>
+    </div>
+    <div id="proTop" style="margin-top:10px"></div>`;
+  grid.before(hero);
+  const inp=$("proSearch"), sug=$("proSug"), go=$("proGo");
+  const q = ()=>{ const v=inp.value; const qE=$("qExp"); if(qE){qE.value=v; window.renderExplorar&&renderExplorar();} document.getElementById("gridExplorar")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+  go.onclick=q; inp.onkeydown=e=>{ if(e.key==="Enter")q(); if(e.key==="Escape"){sug.classList.remove("open");} };
+  inp.oninput=()=>{
+    const v=inp.value.trim(); if(v.length<2){sug.classList.remove("open");return;}
+    const nv=normS(v), R=window.RESTS||[];
+    const hits=R.filter(r=>normS(r.nombre+" "+(r.tipos||[]).join(" ")+" "+r.barrio).includes(nv)).slice(0,7);
+    if(!hits.length){sug.classList.remove("open");return;}
+    sug.innerHTML=hits.map(r=>`<button data-id="${r.id}"><span>${escS(r.nombre)}</span><span style="color:var(--mut);font-size:12px">· ${escS(r.barrio)} · ★${r.rating}</span></button>`).join("");
+    sug.classList.add("open");
+    sug.querySelectorAll("button").forEach(b=>b.onclick=()=>{ sug.classList.remove("open"); window.abrirDetalle&&abrirDetalle(b.dataset.id); });
+  };
+  document.addEventListener("click",e=>{ if(!e.target.closest(".pro-search")) sug.classList.remove("open"); });
+  $("proRuleta").onclick=()=>{
+    const R=window.RESTS||[]; if(!R.length) return;
+    const g=R[Math.floor(Math.random()*R.length)];
+    window.abrirDetalle&&abrirDetalle(g.id);
+  };
+  // top rated mini-lista
+  const top=topRated();
+  if(top.length) $("proTop").innerHTML = `<div class="mut" style="margin-bottom:6px">🏆 Mejor valorados</div><div class="row">`+
+    top.map(r=>`<button class="tag" style="cursor:pointer" data-id="${r.id}">★${r.rating} ${escS(r.nombre)}</button>`).join("")+`</div>`;
+  $("proTop").querySelectorAll("button").forEach(b=>b.onclick=()=>window.abrirDetalle&&abrirDetalle(b.dataset.id));
+}
+
+/* ---------- 5. Breadcrumbs en detalle + tabs + compartir + mapa mini ---------- */
+const _abrir = window.abrirDetalle;
+window.abrirDetalle = function(id){
+  const r=(window.RESTS||[]).find(x=>x.id===id); if(!r){ _abrir&&_abrir(id); return; }
+  _abrir&&_abrir(id);
+  const box=$("detalleBox"); if(!box) return;
+  // breadcrumbs
+  const cr=document.createElement("div"); cr.className="crumbs";
+  cr.innerHTML=`<button data-v="chat">Agente</button> › <button data-v="explorar">Explorar</button> › <b>${escS(r.nombre)}</b>`;
+  box.prepend(cr);
+  cr.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===b.dataset.v));
+    document.querySelectorAll(".view").forEach(s=>s.classList.remove("active"));
+    $("view-"+b.dataset.v)?.classList.add("active"); window.cerrarModales&&cerrarModales();
+    if(b.dataset.v==="explorar") window.renderExplorar&&renderExplorar();
+  });
+  // tabs reseñas/info/como llegar
+  const h4=[...box.querySelectorAll("h4")].find(h=>/rese/i.test(h.textContent));
+  if(h4 && !$("detTabs")){
+    const t=document.createElement("div"); t.className="det-tabs"; t.id="detTabs";
+    t.innerHTML=`<button class="on" data-t="res">💬 Reseñas</button><button data-t="info">ℹ️ Info</button><button data-t="go">🧭 Cómo llegar</button>`;
+    h4.before(t);
+    const info=document.createElement("div"); info.id="detInfo"; info.style.display="none";
+    const km=(window.userCoords&&typeof r.lat==="number")?` · a ${(function(){try{return window.formatDist(window.distKm(userCoords[0],userCoords[1],r.lat,r.lng))}catch{return""}})()} de vos`:"";
+    info.innerHTML=`<dl class="kv">
+      <dt>Dirección</dt><dd>${escS(r.direccion||"")}${km}</dd>
+      <dt>Barrio</dt><dd>${escS(r.barrio||"")}</dd>
+      <dt>Cocina</dt><dd>${escS((r.tipos||[]).join(", "))}</dd>
+      <dt>Ticket</dt><dd>${escS(r.precio||"")} · ~$${(+r.promedio||0).toLocaleString("es-AR")}</dd>
+      <dt>Rating</dt><dd>★ ${r.rating} (${r.nResenas} reseñas)<div class="bar"><i style="width:${Math.min(100,(r.rating/5)*100)}%"></i></div></dd>
+      ${r.telefono?`<dt>Tel</dt><dd>${escS(r.telefono)}</dd>`:""}
+    </dl>`;
+    h4.before(info);
+    const go=document.createElement("div"); go.id="detGo"; go.style.display="none";
+    go.innerHTML=`<div class="share-row">
+      <a class="btn primary" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+(r.direccion||""))}">🗺️ Google Maps</a>
+      <a class="btn" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.nombre+" "+(r.direccion||"")+" Buenos Aires")}">🧭 Cómo llegar</a>
+      <button class="btn" id="copyLink">🔗 Copiar link</button>
+    </div>
+    ${(typeof r.lat==="number")?`<iframe title="mapa" style="width:100%;height:220px;border:0;border-radius:12px;margin-top:10px" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${r.lng-0.012}%2C${r.lat-0.008}%2C${r.lng+0.012}%2C${r.lat+0.008}&layer=mapnik&marker=${r.lat}%2C${r.lng}"></iframe>`:`<div class="mut">Sin coordenadas para mini-mapa.</div>`}`;
+    h4.before(go);
+    const resNodes=[]; let n=h4.nextElementSibling;
+    while(n && n!==info && !/✍️|dejá/i.test(n.textContent)){ const nx=n.nextElementSibling; resNodes.push(n); n=nx; if(resNodes.length>30)break; }
+    t.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      t.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+      const k=b.dataset.t;
+      info.style.display=k==="info"?"block":"none"; go.style.display=k==="go"?"block":"none";
+      resNodes.forEach(x=>x.style.display=k==="res"?"":"none"); h4.style.display=k==="res"?"":"none";
+    });
+    go.querySelector("#copyLink").onclick=async()=>{
+      const url=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+(r.direccion||""))}`;
+      try{ await navigator.clipboard.writeText(url); (window.toastAction?toastAction("🔗 Link copiado","Ver en Maps",()=>open(url,"_blank")):window.toast("🔗 Copiado")); }
+      catch{ window.toast&&toast(url); }
+    };
+  }
+  // compartir nativo en cards detalle
+  if(!$("btnShareNat")){
+    const btns=box.querySelector(".btns"); if(btns){
+      const b=document.createElement("button"); b.className="btn"; b.id="btnShareNat"; b.textContent="📤 Compartir";
+      b.onclick=async()=>{
+        const data={title:r.nombre,text:`${r.nombre} · ${r.barrio} · ★${r.rating}`,url:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+(r.direccion||""))}`};
+        if(navigator.share){ try{await navigator.share(data);}catch{} }
+        else{ try{await navigator.clipboard.writeText(data.url); window.toast&&toast("🔗 Link copiado");}catch{window.toast&&toast(data.url);} }
+      };
+      btns.appendChild(b);
+    }
+  }
+};
+
+/* ---------- 6. Skeleton + vacíos pro en explorar/favs ---------- */
+function skeletonHTML(n=6){ return Array.from({length:n},()=>`<div class="skel"><div class="ph"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:45%"></div></div>`).join(""); }
+const _exp = window.renderExplorar;
+window.renderExplorar = function(){
+  const g=$("gridExplorar"); if(g && !g.innerHTML.trim()) g.innerHTML=skeletonHTML(6);
+  initHero();
+  _exp&&_exp();
+  setTimeout(()=>{
+    if(g && /Todavía|Sin resultados|no encontramos/i.test(g.textContent) && !g.querySelector(".empty-pro")){
+      const d=document.createElement("div"); d.className="empty-pro"; d.style.gridColumn="1/-1";
+      d.innerHTML=`<div class="big">🍽️</div><b>Sin resultados con esos filtros</b><div class="mut">Probá quitar un filtro o buscá “parrilla Palermo”.</div><div class="share-row" style="justify-content:center"><button class="btn primary" id="clearExp">Limpiar búsqueda</button></div>`;
+      g.appendChild(d);
+      $("clearExp").onclick=()=>{ ["qExp"].forEach(id=>{const e=$(id); if(e)e.value="";}); ["expBarrio","expTipo"].forEach(id=>{const e=$(id); if(e)e.value="";}); window.renderExplorar(); };
+    }
+  },60);
+};
+
+/* ---------- 7. Mapa: leyenda + fit + atribución ---------- */
+const _map = window.actualizarMapa;
+window.actualizarMapa = function(lista){
+  _map&&_map(lista);
+  try{
+    const el=$("mapContainer"); if(!el) return;
+    if(!$("mapLegend")){
+      const l=document.createElement("div"); l.id="mapLegend";
+      l.style.cssText="font-size:12px;color:var(--mut);padding:6px 2px";
+      l.innerHTML=`🟢 Vos · 🔵 Locales · Fondo: <b>Esri World Dark Gray</b> (sin key) · Datos © OpenStreetMap · <button id="fitMap" style="background:none;border:0;color:var(--acc2);cursor:pointer;font-weight:700">Re-encuadrar</button>`;
+      el.after(l);
+      l.querySelector("#fitMap").onclick=()=>window.actualizarMapa(lista);
+    }
+  }catch{}
+};
+
+/* ---------- 8. Atajos teclado + tour + a11y ---------- */
+document.addEventListener("keydown",e=>{
+  if(e.key==="/" && !/input|textarea|select/i.test(document.activeElement?.tagName||"")){ e.preventDefault(); $("chatInput")?.focus(); }
+  if(e.key==="Escape") window.cerrarModales&&cerrarModales();
+});
+(function(){
+  if(localStorage.getItem("saboria_tour_v6")) return;
+  const m=document.createElement("div"); m.className="tour-mask"; m.id="tourMask";
+  const steps=[
+    {t:"👋 Bienvenido a SaborIA",d:"Escribí qué querés comer y te doy el Top 3 con foto, mapa y reseñas. Apretá <b>/</b> para ir al chat."},
+    {t:"🗺️ Lista o mapa",d:"A la derecha alternás Lista/Mapa y activás <b>Cerca de mí</b> para ordenar por distancia."},
+    {t:"⚖️ Compará y compartí",d:"Sumá hasta 3 al comparador y mandalos por WhatsApp con un toque."}
+  ];
+  let i=0;
+  m.innerHTML=`<div class="tour-card"><h3 id="tT"></h3><p id="tD"></p><div class="tour-dots">${steps.map((_,k)=>`<i></i>`).join("")}</div><div class="share-row"><button class="btn" id="tSkip">Saltar</button><button class="btn primary" id="tNext">Siguiente</button></div></div>`;
+  document.body.appendChild(m);
+  const show=()=>{ $("tT").innerHTML=steps[i].t; $("tD").innerHTML=steps[i].d; m.querySelectorAll(".tour-dots i").forEach((d,k)=>d.classList.toggle("on",k===i)); $("tNext").textContent=i===steps.length-1?"Empezar":"Siguiente"; };
+  $("tNext").onclick=()=>{ if(i===steps.length-1){m.classList.remove("open");localStorage.setItem("saboria_tour_v6","1");} else {i++;show();} };
+  $("tSkip").onclick=()=>{ m.classList.remove("open"); localStorage.setItem("saboria_tour_v6","1"); };
+  setTimeout(()=>{ m.classList.add("open"); show(); },900);
+})();
+// a11y: roles + labels
+(function(){
+  const mi=$("messages"); if(mi){mi.setAttribute("role","log");mi.setAttribute("aria-live","polite");}
+  const ci=$("chatInput"); if(ci) ci.setAttribute("aria-label","Escribí qué querés comer");
+})();
+
+/* ---------- 9. Boot suave ---------- */
+document.addEventListener("DOMContentLoaded",()=>{ setTimeout(initHero,400); }, {once:true});
+setTimeout(initHero,1200);
+})();
+
 </script>
 </body>
 </html>
