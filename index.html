@@ -544,15 +544,15 @@
       <button id="tabReg" onclick="switchAuthTab('reg')">Registrarse</button>
     </div>
     <div id="formLogin" style="display:grid;gap:10px">
-      <input id="lEmail" type="email" placeholder="Correo electrónico">
-      <input id="lPass" type="password" placeholder="Contraseña">
+      <input id="lEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Correo electrónico">
+      <input id="lPass" type="password" autocomplete="current-password" placeholder="Contraseña">
       <button class="btn acc" id="btnLoginSubmit" onclick="hacerLogin()">Entrar a mi cuenta</button>
       <div class="mut" style="text-align:center">¿No tenés cuenta? Tocá <b>Registrarse</b> arriba.</div>
     </div>
     <div id="formReg" style="display:none;gap:10px">
-      <input id="rNombre" placeholder="Tu nombre completo">
-      <input id="rEmail" type="email" placeholder="Correo electrónico">
-      <input id="rPass" type="password" placeholder="Contraseña (mín. 4 caracteres)">
+      <input id="rNombre" autocomplete="name" placeholder="Tu nombre completo">
+      <input id="rEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Correo electrónico">
+      <input id="rPass" type="password" autocomplete="new-password" placeholder="Contraseña (mín. 4 caracteres)">
       <button class="btn acc" id="btnRegSubmit" onclick="hacerRegistro()">Crear cuenta gratis</button>
     </div>
   </div>
@@ -716,16 +716,113 @@ function saveRests() {
 }
 
 /* ==========================================================================
-3. SISTEMA DE CUENTAS E HISTORIAL DE CHATS
+3. SISTEMA DE CUENTAS (NUBE SUPABASE + FALLBACK LOCAL) E HISTORIAL DE CHATS
    ========================================================================== */
-function getUsers() { return JSON.parse(localStorage.getItem(STORAGE_USERS) || "{}"); }
-function saveUsers(u) { localStorage.setItem(STORAGE_USERS, JSON.stringify(u)); }
-function getSessionEmail() { return localStorage.getItem(STORAGE_SESSION) || ""; }
+   const SUPABASE_URL = " https://wniclvgndagaowvcmyus.supabase.co";      // Pegá acá tu URL de Supabase (ej: "https://xxxx.supabase.co")
+const SUPABASE_ANON_KEY = "sb_publishable_faBCwSo0CweJsNiZyxvevA_SFAD7xXW"; // Pegá acá tu anon public key de Supabase
+
+const hasCloud = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+async function cloudGetUser(email) {
+  if (!hasCloud()) return null;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/saboria_users?email=eq.${encodeURIComponent(email)}&select=*`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!rows || !rows.length) return null;
+    const row = rows[0];
+    return {
+      nombre: row.nombre,
+      email: row.email,
+      pass: row.pass,
+      favs: row.data?.favs || [],
+      chats: row.data?.chats || [],
+      visitas: row.data?.visitas || [],
+      perfil: row.data?.perfil || { tipos: [], precio: "", extras: [] },
+      planes: row.data?.planes || []
+    };
+  } catch (e) {
+    console.warn("Error leyendo nube:", e);
+    return null;
+  }
+}
+
+async function cloudUpsertUser(u) {
+  if (!hasCloud() || !u || !u.email) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/saboria_users`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({
+        email: u.email,
+        nombre: u.nombre,
+        pass: u.pass,
+        data: {
+          favs: u.favs || [],
+          chats: u.chats || [],
+          visitas: u.visitas || [],
+          perfil: u.perfil || { tipos: [], precio: "", extras: [] },
+          planes: u.planes || []
+        },
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (e) {
+    console.warn("Error guardando nube:", e);
+  }
+}
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_USERS) || "{}"); }
+  catch { return {}; }
+}
+
+function saveUsers(u) {
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(u));
+  const email = getSessionEmail();
+  if (email && u[email]) {
+    cloudUpsertUser(u[email]);
+  }
+}
+
+function getSessionEmail() {
+  return (localStorage.getItem(STORAGE_SESSION) || "").trim().toLowerCase();
+}
+
 function getCurrentUser() {
   const email = getSessionEmail();
   const users = getUsers();
   return email && users[email] ? users[email] : null;
 }
+
+// Al abrir la app en cualquier dispositivo, refresca los datos del usuario desde la nube
+(async function sincronizarSesionAlInicio() {
+  const email = getSessionEmail();
+  if (!email || !hasCloud()) return;
+  const remoto = await cloudGetUser(email);
+  if (remoto) {
+    const users = getUsers();
+    users[email] = remoto;
+    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    renderUserArea();
+    if (window.renderVisitas && document.getElementById("view-visitas")?.classList.contains("active")) {
+      window.renderVisitas();
+    }
+  }
+})();
 
 let guestChats = [];
 let activeChatId = null;
@@ -752,136 +849,8 @@ function persistChatStore(chats) {
   }
 }
 
-function getActiveChat() {
-  const chats = getChatStore();
-  let c = chats.find(x => x.id === activeChatId);
-  if (!c) {
-    if (chats.length === 0) {
-      c = {
-        id: uid(),
-        title: "Nueva consulta gastronómica",
-        createdAt: Date.now(),
-        msgs: [
-          { who: "bot", html: "👋 ¡Hola! Soy <b>SaborIA</b>. Tengo cargados los <b>" + RESTS.length + " restaurantes, parrillas, pizzerías y bares notables reales de CABA</b>.<br>Escribime qué tenés ganas de comer, en qué barrio o cuánto querés gastar y te muestro las <b>3 mejores opciones con foto y reseñas</b>." }
-        ],
-        lastTop3Ids: [],
-        lastCrit: { barrio: "", tipo: "", precio: "", extra: "", words: [] },
-        followups: [
-          "🥩 Parrilla en Palermo",
-          "🍕 Pizza en San Nicolás",
-          "☕ Bar notable en San Telmo",
-          "🥗 Veggie en Villa Crespo"
-        ]
-      };
-      chats.unshift(c);
-      persistChatStore(chats);
-    } else {
-      c = chats[0];
-    }
-    activeChatId = c.id;
-  }
-  return c;
-}
-
-function crearNuevoChat() {
-  const chats = getChatStore();
-  const nuevo = {
-    id: uid(),
-    title: "Nueva consulta gastronómica",
-    createdAt: Date.now(),
-    msgs: [
-      { who: "bot", html: "✨ ¡Nuevo chat listo! Decime qué buscás hoy en Buenos Aires (ej: <i>parrilla en Palermo</i>, <i>café en Recoleta</i>, <i>bodegón barato en Boedo</i>)." }
-    ],
-    lastTop3Ids: [],
-    lastCrit: { barrio: "", tipo: "", precio: "", extra: "", words: [] },
-    followups: [
-      "🥩 Parrilla en Palermo",
-      "🍝 Pastas en Caballito",
-      "🍺 Cervecería con terraza",
-      "🥟 Bodegón económico"
-    ]
-  };
-  chats.unshift(nuevo);
-  activeChatId = nuevo.id;
-  persistChatStore(chats);
-  renderSidebarChats();
-  cargarChatEnPantalla(nuevo);
-}
-
-function seleccionarChat(id) {
-  activeChatId = id;
-  const c = getActiveChat();
-  renderSidebarChats();
-  cargarChatEnPantalla(c);
-}
-
-function borrarChat(e, id) {
-  e.stopPropagation();
-  let chats = getChatStore().filter(x => x.id !== id);
-  persistChatStore(chats);
-  if (activeChatId === id) activeChatId = chats[0] ? chats[0].id : null;
-  const c = getActiveChat();
-  renderSidebarChats();
-  cargarChatEnPantalla(c);
-}
-
-function renderSidebarChats() {
-  const u = getCurrentUser();
-  document.getElementById("sidebarUserLabel").textContent = u
-    ? `Chats de ${u.nombre.split(" ")[0]}`
-    : "Historial (Iniciá sesión para guardar)";
-
-  const chats = getChatStore();
-  const list = document.getElementById("chatHistoryList");
-  list.innerHTML = chats.map(c => `
-    <div class="chat-item ${c.id === activeChatId ? "active" : ""}" onclick="seleccionarChat('${c.id}')">
-      <span class="chat-item-title">💬 ${esc(c.title)}</span>
-      <button class="chat-del" title="Eliminar chat" onclick="borrarChat(event,'${c.id}')">✕</button>
-    </div>
-  `).join("");
-}
-
-function cargarChatEnPantalla(c) {
-  document.getElementById("currentChatTitle").textContent = c.title;
-  const box = document.getElementById("messages");
-  box.innerHTML = c.msgs.map(m => `<div class="msg ${m.who}">${m.html}</div>`).join("");
-
-  if (c.msgs.length <= 1) {
-    box.innerHTML += `
-      <div class="quick">
-        <button onclick="usarPrompt('Parrilla en Palermo')">🥩 Parrilla en Palermo</button>
-        <button onclick="usarPrompt('Bar notable en San Telmo')">☕ Bar notable en San Telmo</button>
-        <button onclick="usarPrompt('Pizza barata en Villa Crespo')">🍕 Pizza en Villa Crespo</button>
-        <button onclick="usarPrompt('Veggie o saludable')">🥗 Veggie / Saludable</button>
-        <button onclick="usarPrompt('Bodegón abundante')">🍽️ Bodegón porteño</button>
-      </div>`;
-  } else if (c.followups && c.followups.length) {
-    box.innerHTML += `
-      <div class="followup-chips">
-        ${c.followups.map(f => `<button onclick="usarPrompt('${esc(f.replace(/^[^\wÁÉÍÓÚáéíóúÑñ]+/, '').trim())}')">${esc(f)}</button>`).join("")}
-      </div>`;
-  }
-  box.scrollTop = box.scrollHeight;
-
-  if (c.lastTop3Ids && c.lastTop3Ids.length) {
-    const items = c.lastTop3Ids
-      .map(id => RESTS.find(r => r.id === id))
-      .filter(Boolean)
-      .map(r => ({ r, reasons: ["Guardado en esta conversación"] }));
-    renderTop3(items, c.lastCrit?.words || []);
-  } else {
-    document.getElementById("resCount").textContent = `${RESTS.length} locales`;
-    document.getElementById("results").innerHTML = `
-      <div class="empty">
-        💬 <b>Escribile al agente en el chat</b><br><br>
-        Te mostrará las <b>3 mejores opciones</b> con foto y reseñas para esta conversación.
-      </div>`;
-    if (resultsMode === "map") actualizarMapa(RESTS.slice(0, 25));
-  }
-}
-
 /* ==========================================================================
-4. AUTH UI & FAVORITOS
+4. AUTH UI & FAVORITOS (CON SOPORTE CELULAR)
    ========================================================================== */
 function renderUserArea() {
   const u = getCurrentUser();
@@ -918,50 +887,113 @@ function switchAuthTab(tab) {
   document.getElementById("formReg").style.display = tab === "reg" ? "grid" : "none";
 }
 
-function hacerRegistro() {
+async function hacerRegistro() {
   const nombre = document.getElementById("rNombre").value.trim();
   const email = document.getElementById("rEmail").value.trim().toLowerCase();
-  const pass = document.getElementById("rPass").value;
+  const pass = document.getElementById("rPass").value.trim();
   if (!nombre || !email.includes("@") || pass.length < 4) {
     toast("⚠️ Completá nombre, email válido y contraseña (mín. 4 caracteres)");
     return;
   }
-  const users = getUsers();
-  const dup = Object.keys(users).find(k => k.trim().toLowerCase() === email);
-  if (dup) { toast("⚠️ Ese correo ya está registrado. Iniciá sesión."); switchAuthTab("login"); return; }
-  users[email] = { nombre, email, pass, favs: [], chats: JSON.parse(JSON.stringify(guestChats)) };
-  saveUsers(users);
-  localStorage.setItem(STORAGE_SESSION, email);
-  cerrarModales();
-  renderUserArea();
-  activeChatId = null;
-  const c = getActiveChat();
-  renderSidebarChats();
-  cargarChatEnPantalla(c);
-  toast(`🎉 ¡Bienvenido/a, ${nombre}! Tus chats ahora se guardan en tu cuenta.`);
+
+  const btn = document.getElementById("btnRegSubmit");
+  if (btn) { btn.disabled = true; btn.textContent = "Creando cuenta..."; }
+
+  try {
+    const users = getUsers();
+    const dupLocal = Object.keys(users).find(k => k.trim().toLowerCase() === email);
+    const dupCloud = await cloudGetUser(email);
+
+    if (dupLocal || dupCloud) {
+      toast("⚠️ Ese correo ya está registrado. Iniciá sesión.");
+      switchAuthTab("login");
+      document.getElementById("lEmail").value = email;
+      return;
+    }
+
+    const nuevoUsuario = {
+      nombre,
+      email,
+      pass,
+      favs: [],
+      chats: JSON.parse(JSON.stringify(guestChats)),
+      visitas: [],
+      perfil: { tipos: [], precio: "", extras: [] },
+      planes: []
+    };
+
+    users[email] = nuevoUsuario;
+    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    await cloudUpsertUser(nuevoUsuario);
+    localStorage.setItem(STORAGE_SESSION, email);
+
+    cerrarModales();
+    renderUserArea();
+    activeChatId = null;
+    const c = getActiveChat();
+    renderSidebarChats();
+    cargarChatEnPantalla(c);
+    if (window.renderVisitas && document.getElementById("view-visitas")?.classList.contains("active")) {
+      window.renderVisitas();
+    }
+    toast(`🎉 ¡Bienvenido/a, ${nombre}! Cuenta lista.`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Crear cuenta gratis"; }
+  }
 }
 
-function hacerLogin() {
-  const rawEmail = document.getElementById("lEmail").value || "";
-  const email = rawEmail.trim().toLowerCase();
-  const pass = (document.getElementById("lPass").value || "");
-  const users = getUsers();
-  const key = Object.keys(users).find(k => k.trim().toLowerCase() === email);
-  const u = key ? users[key] : null;
-  const okPass = u && String(u.pass ?? u.password ?? "") === pass;
-  if (!u || !okPass) {
-    const pista = u ? "la contraseña no coincide" : "ese email no está registrado en este navegador";
-    toast("❌ No pudiste entrar: " + pista);
+async function hacerLogin() {
+  const email = (document.getElementById("lEmail").value || "").trim().toLowerCase();
+  const pass = (document.getElementById("lPass").value || "").trim();
+  if (!email || !pass) {
+    toast("⚠️ Ingresá tu correo y contraseña");
     return;
   }
-  localStorage.setItem(STORAGE_SESSION, email);
-  cerrarModales();
-  renderUserArea();
-  activeChatId = null;
-  const c = getActiveChat();
-  renderSidebarChats();
-  cargarChatEnPantalla(c);
-  toast(`👋 ¡Hola de nuevo, ${users[email].nombre}!`);
+
+  const btn = document.getElementById("btnLoginSubmit");
+  if (btn) { btn.disabled = true; btn.textContent = "Entrando..."; }
+
+  try {
+    const users = getUsers();
+    const key = Object.keys(users).find(k => k.trim().toLowerCase() === email);
+    let u = key ? users[key] : null;
+
+    // Si no está en este dispositivo (ej: entrás desde el celu), buscamos en Supabase
+    if (hasCloud()) {
+      const remoto = await cloudGetUser(email);
+      if (remoto) {
+        u = remoto;
+        users[email] = remoto;
+        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+      }
+    }
+
+    const okPass = u && String(u.pass ?? u.password ?? "").trim() === pass;
+    if (!u || !okPass) {
+      const pista = u
+        ? "la contraseña no coincide"
+        : (hasCloud()
+            ? "ese email no está registrado"
+            : "ese email no está guardado en este dispositivo (registrate o activá Supabase)");
+      toast("❌ No pudiste entrar: " + pista);
+      return;
+    }
+
+    localStorage.setItem(STORAGE_SESSION, email);
+    cerrarModales();
+    renderUserArea();
+    activeChatId = null;
+    const c = getActiveChat();
+    renderSidebarChats();
+    cargarChatEnPantalla(c);
+    if (window.renderVisitas && document.getElementById("view-visitas")?.classList.contains("active")) {
+      window.renderVisitas();
+    }
+    renderFavs();
+    toast(`👋 ¡Hola de nuevo, ${u.nombre}!`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Entrar a mi cuenta"; }
+  }
 }
 
 function cerrarSesion() {
@@ -971,9 +1003,12 @@ function cerrarSesion() {
   const c = getActiveChat();
   renderSidebarChats();
   cargarChatEnPantalla(c);
+  if (window.renderVisitas && document.getElementById("view-visitas")?.classList.contains("active")) {
+    window.renderVisitas();
+  }
+  renderFavs();
   toast("Sesión cerrada");
 }
-
 function isFav(id) {
   const u = getCurrentUser();
   return !!(u && u.favs && u.favs.includes(id));
@@ -1836,339 +1871,413 @@ cargarChatEnPantalla(chatInicial);
 </script>
 
 <script>
-/* === SaborIA v7 pack usuario (corregido y limpio) === */
-(function(){
-"use strict";
-if (window.__SABORIA_V7__) return; window.__SABORIA_V7__ = true;
-const $ = id => document.getElementById(id);
-const escS = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const normS = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const T = window.toast || (m=>alert(m));
-
-const CSS = `
-.openbadge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin:6px 0;border:1px solid var(--border)}
-.openbadge.ok{background:#10b98122;border-color:#10b98166;color:#6ee7b7}
-.openbadge.no{background:#ff5a3c18;border-color:#ff5a3c55;color:#fca5a5}
-.openbadge.vis{background:#ffb6271c;border-color:#ffb62755;color:#fde68a;margin-left:6px}
-.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
-.vstat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
-.vstat b{font-size:19px;display:block}.vstat span{font-size:11.5px;color:var(--mut)}
-.badge{display:flex;gap:10px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;opacity:.45}
-.badge.won{opacity:1;border-color:#ffb62766}
-.badge .ic{font-size:26px}.badge small{display:block;color:var(--mut)}
-.visit-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#ffb6270d;border:1px solid #ffb62733;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
-.visit-row input,.visit-row select{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;color:var(--txt);font-size:13px}
-.plan-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
-.plan-form input,.plan-form select{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--txt)}
-.plan-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin:8px 0;background:var(--surface2)}
-.chipbtn{background:#ffffff08;border:1px solid var(--border);color:var(--txt);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
-.chipbtn.on{background:var(--txt);color:#0b0c10;font-weight:800}
-.share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-`;
-const st=document.createElement("style"); st.textContent=CSS; document.head.appendChild(st);
-
-function me(){ try{ return (window.getCurrentUser&&getCurrentUser())||null; }catch{ return null; } }
-function uk(base){ const u=me(); return base+"_"+((u&&u.email)||"guest"); }
-function load(k,f){ try{ const v=JSON.parse(localStorage.getItem(k)); return v??f; }catch{ return f; } }
-function save(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
-const K_V=()=>uk("saboria_visited_v7"), K_P=()=>uk("saboria_profile_v7"), K_PL=()=>uk("saboria_plans_v7");
-const getVis=()=>load(K_V(),[]), setVis=v=>save(K_V(),v);
-const getProf=()=>load(K_P(),{tipos:[],precio:"",extras:[]}), setProf=p=>save(K_P(),p);
-const getPlans=()=>load(K_PL(),[]), setPlans=p=>save(K_PL(),p);
-
-function baHour(){
-  try{
-    const ps=new Intl.DateTimeFormat("es-AR",{hour:"numeric",minute:"numeric",hour12:false,timeZone:"America/Argentina/Buenos_Aires"}).formatToParts(new Date());
-    let h=0,m=0; ps.forEach(p=>{ if(p.type==="hour")h=+p.value; if(p.type==="minute")m=+p.value; });
-    return h+m/60;
-  }catch{ const d=new Date(); return d.getHours()+d.getMinutes()/60; }
-}
-function openState(r){
-  const m=String(r.horario||"").match(/(\d{1,2})\s*-\s*(\d{1,2})/g); if(!m) return null;
-  const h=baHour();
-  return m.some(seg=>{
-    const [a,b]=seg.split("-").map(Number);
-    return b<=a ? (h>=a||h<b) : (h>=a&&h<b);
-  });
-}
-function badgeHTML(r,extra){
-  const st8=openState(r); let h="";
-  if(st8===true) h+=`<span class="openbadge ok">🟢 Abierto ahora</span>`;
-  else if(st8===false) h+=`<span class="openbadge no">🔴 Cerrado ahora</span>`;
-  const v=getVis().find(x=>x.id===r.id);
-  if(v) h+=`<span class="openbadge vis">✅ Ya fuiste${v.stars?` ★${v.stars}`:""}</span>`;
-  if(extra) h+=extra;
-  return h;
-}
-
-try{
-  const _b3=window.buscarTop3;
-  if(typeof _b3==="function") window.buscarTop3=function(crit){
-    const res=_b3(crit);
+  /* === SaborIA v7 pack usuario (con bloqueo por sesión y guardado en cuenta) === */
+  (function(){
+  "use strict";
+  if (window.__SABORIA_V7__) return; window.__SABORIA_V7__ = true;
+  const $ = id => document.getElementById(id);
+  const escS = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const normS = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const T = window.toast || (m=>alert(m));
+  
+  const CSS = `
+  .openbadge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin:6px 0;border:1px solid var(--border)}
+  .openbadge.ok{background:#10b98122;border-color:#10b98166;color:#6ee7b7}
+  .openbadge.no{background:#ff5a3c18;border-color:#ff5a3c55;color:#fca5a5}
+  .openbadge.vis{background:#ffb6271c;border-color:#ffb62755;color:#fde68a;margin-left:6px}
+  .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .vstat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+  .vstat b{font-size:19px;display:block}.vstat span{font-size:11.5px;color:var(--mut)}
+  .badge{display:flex;gap:10px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;opacity:.45}
+  .badge.won{opacity:1;border-color:#ffb62766}
+  .badge .ic{font-size:26px}.badge small{display:block;color:var(--mut)}
+  .visit-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#ffb6270d;border:1px solid #ffb62733;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+  .visit-row input,.visit-row select{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;color:var(--txt);font-size:13px}
+  .plan-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+  .plan-form input,.plan-form select{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--txt)}
+  .plan-card{border:1px solid var(--border);border-radius:14px;padding:12px;margin:8px 0;background:var(--surface2)}
+  .chipbtn{background:#ffffff08;border:1px solid var(--border);color:var(--txt);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+  .chipbtn.on{background:var(--txt);color:#0b0c10;font-weight:800}
+  .share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  `;
+  const st=document.createElement("style"); st.textContent=CSS; document.head.appendChild(st);
+  
+  function me(){ try{ return (window.getCurrentUser&&getCurrentUser())||null; }catch{ return null; } }
+  
+  function persistUserField(field, val){
+    const u = me();
+    if(!u || !window.getUsers || !window.saveUsers) return;
+    const users = getUsers();
+    if(!users[u.email]) return;
+    users[u.email][field] = val;
+    saveUsers(users);
+  }
+  
+  // Visitas y perfil solo existen para usuarios logueados (se guardan en su cuenta)
+  function getVis(){
+    const u = me();
+    if(!u) return [];
+    return Array.isArray(u.visitas) ? u.visitas : [];
+  }
+  function setVis(v){
+    persistUserField("visitas", v);
+  }
+  
+  function getProf(){
+    const u = me();
+    if(!u) return {tipos:[],precio:"",extras:[]};
+    return u.perfil || {tipos:[],precio:"",extras:[]};
+  }
+  function setProf(p){
+    persistUserField("perfil", p);
+  }
+  
+  function getPlans(){
+    const u = me();
+    if(u) return Array.isArray(u.planes) ? u.planes : [];
+    try{ return JSON.parse(localStorage.getItem("saboria_plans_guest") || "[]"); }catch{ return []; }
+  }
+  function setPlans(p){
+    const u = me();
+    if(u) persistUserField("planes", p);
+    else localStorage.setItem("saboria_plans_guest", JSON.stringify(p));
+  }
+  
+  function requireLoginForVisits(){
+    if(me()) return true;
+    T("🔒 Iniciá sesión para guardar tus visitas en tu cuenta");
+    if(window.abrirAuth) abrirAuth("login");
+    return false;
+  }
+  
+  function baHour(){
     try{
-      const p=getProf();
-      res.top3.forEach(x=>{
-        if(p.tipos&&p.tipos.length&&x.r.tipos.some(t=>p.tipos.some(pt=>normS(pt)===normS(t)))){ x.score+=10; if(x.reasons.length<4)x.reasons.push("Va con tus gustos 🎯"); }
-        if(p.precio&&x.r.precio===p.precio) x.score+=6;
-        if(p.extras&&p.extras.length&&p.extras.some(e=>(x.r.extras||[]).includes(e)||normS((x.r.extras||[]).join(" ")).includes(normS(e)))) x.score+=6;
-        const o=openState(x.r);
-        if(window.__openOnly){ if(o===true)x.score+=1000; else if(o===false)x.score-=1000; }
-        else{ if(o===true){x.score+=8; if(x.reasons.length<4)x.reasons.push("Abierto ahora 🟢");} }
-      });
-      res.top3.sort((a,b)=>b.score-a.score);
-    }catch{}
-    return res;
-  };
-}catch{}
-
-try{
-  const _r3=window.renderTop3;
-  if(typeof _r3==="function") window.renderTop3=function(items,words){
-    _r3(items,words);
-    try{
-      document.querySelectorAll("#results .res-card").forEach(card=>{
-        if(card.querySelector(".openbadge"))return;
-        const btn=card.querySelector('[onclick*="toggleCompare"],[onclick*="toggleFav"]');
-        const m=btn&&btn.getAttribute("onclick").match(/'([^']+)'/);
-        const r=m&&(window.RESTS||[]).find(x=>x.id===m[1]); if(!r)return;
-        const b=document.createElement("div"); b.innerHTML=badgeHTML(r);
-        const body=card.querySelector(".res-body"); if(body)body.prepend(b);
-      });
-    }catch{}
-  };
-}catch{}
-
-try{
-  const _c=window.cardGridHTML;
-  if(typeof _c==="function") window.cardGridHTML=function(r){
-    try{
-      const html=_c(r), b=badgeHTML(r);
-      if(!b)return html;
-      return html.replace('<div class="res-body">','<div class="res-body"><div>'+b+'</div>');
-    }catch{ return _c(r); }
-  };
-}catch{}
-
-const BADGES=[
-  {id:"b1",ic:"🌱",n:"Primera salida",d:"Marcá tu primer Ya fui",ok:v=>v.length>=1},
-  {id:"b2",ic:"🥩",n:"Parrillero",d:"3 parrillas visitadas",ok:(v,R)=>v.filter(x=>{const r=R.find(r=>r.id===x.id);return r&&r.tipos.includes("Parrilla")}).length>=3},
-  {id:"b3",ic:"🍕",n:"Pizzero",d:"3 pizzerías visitadas",ok:(v,R)=>v.filter(x=>{const r=R.find(r=>r.id===x.id);return r&&r.tipos.includes("Pizzería")}).length>=3},
-  {id:"b4",ic:"🗺️",n:"Explorador",d:"5 barrios distintos",ok:(v,R)=>new Set(v.map(x=>{const r=R.find(r=>r.id===x.id);return r&&r.barrio}).filter(Boolean)).size>=5},
-  {id:"b5",ic:"⭐",n:"Crítico",d:"Puntuá 5 visitas",ok:v=>v.filter(x=>x.stars).length>=5},
-  {id:"b6",ic:"💰",n:"Inversor foodie",d:"$100.000 acumulados",ok:(v,R)=>v.reduce((s,x)=>{const r=R.find(r=>r.id===x.id);return s+(r?+r.promedio||0:0)},0)>=100000},
-];
-function toggleVisited(id){
-  let v=getVis(); const i=v.findIndex(x=>x.id===id);
-  if(i>=0){ v.splice(i,1); T("Visita quitada"); } else { v.unshift({id,stars:0,note:"",date:new Date().toISOString()}); T("✅ ¡Registrado! Lo ves en 🏆 Visitas"); }
-  setVis(v);
-  try{ if($("view-visitas")?.classList.contains("active"))renderVisitas(); }catch{}
-  try{ if($("view-explorar")?.classList.contains("active") && window.renderExplorar)renderExplorar(); }catch{}
-}
-window.toggleVisited=toggleVisited;
-
-function visitMeta(id,stars,note){
-  let v=getVis(); const i=v.findIndex(x=>x.id===id);
-  const obj={id,stars:+stars||0,note:note||"",date:(v[i]&&v[i].date)||new Date().toISOString()};
-  if(i>=0)v[i]=obj; else v.unshift(obj);
-  setVis(v);
-}
-
-try{
-  const _ab=window.abrirDetalle;
-  if(typeof _ab==="function") window.abrirDetalle=function(id){
-    _ab(id);
-    try{
-      const box=$("detalleBox"); if(!box||$("visitRow"))return;
-      const R=(window.RESTS||[]).find(r=>r.id===id); if(!R)return;
-      const v=getVis().find(x=>x.id===id)||{stars:5,note:""};
-      const row=document.createElement("div"); row.id="visitRow"; row.className="visit-row";
-      row.innerHTML=`<b>${v.date?"✅ Ya fuiste":"📍 ¿Ya fuiste?"}</b>
-        <select id="vStars" style="max-width:90px">${[5,4,3,2,1].map(s=>`<option value="${s}" ${+v.stars===s?"selected":""}>${s} ★</option>`).join("")}</select>
-        <input id="vNote" placeholder="Nota privada: qué pediste…" value="${escS(v.note||"")}" style="flex:1;min-width:140px">
-        <button class="btn primary" id="vSave">Guardar</button>
-        <button class="btn" id="vTog">${v.date?"Quitar":"✅ Marcar Ya fui"}</button>`;
-      const btns=box.querySelector(".btns"); (btns||box).appendChild(row);
-      $("vSave").onclick=()=>{ visitMeta(id,$("vStars").value,$("vNote").value.trim()); T("💾 Guardado en Mis visitas"); window.abrirDetalle(id); };
-      $("vTog").onclick=()=>{ toggleVisited(id); window.abrirDetalle(id); };
-    }catch{}
-  };
-}catch{}
-
-function showProView(v){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
-  document.querySelectorAll(".view").forEach(s=>s.classList.remove("active"));
-  const sec=$("view-"+v); if(sec)sec.classList.add("active");
-  if(v==="explorar"&&window.renderExplorar)renderExplorar();
-  if(v==="favs"&&window.renderFavs)renderFavs();
-  if(v==="visitas")renderVisitas();
-  if(v==="plan")renderPlan();
-}
-window.showProView=showProView;
-
-function buildViews(){
-  if($("view-visitas"))return;
-  const nav=document.querySelector("nav");
-  if(nav){
-    [["visitas","🏆 Visitas"],["plan","📅 Plan"]].forEach(([v,t])=>{
-      if(nav.querySelector(`[data-view="${v}"]`))return;
-      const b=document.createElement("button"); b.dataset.view=v; b.textContent=t;
-      b.addEventListener("click",()=>showProView(v)); nav.appendChild(b);
+      const ps=new Intl.DateTimeFormat("es-AR",{hour:"numeric",minute:"numeric",hour12:false,timeZone:"America/Argentina/Buenos_Aires"}).formatToParts(new Date());
+      let h=0,m=0; ps.forEach(p=>{ if(p.type==="hour")h=+p.value; if(p.type==="minute")m=+p.value; });
+      return h+m/60;
+    }catch{ const d=new Date(); return d.getHours()+d.getMinutes()/60; }
+  }
+  function openState(r){
+    const m=String(r.horario||"").match(/(\d{1,2})\s*-\s*(\d{1,2})/g); if(!m) return null;
+    const h=baHour();
+    return m.some(seg=>{
+      const [a,b]=seg.split("-").map(Number);
+      return b<=a ? (h>=a||h<b) : (h>=a&&h<b);
     });
   }
-  const mk=(id,title,sub)=>{ const s=document.createElement("section"); s.className="view"; s.id="view-"+id;
-    s.innerHTML=`<div class="container-pad"><div class="card" style="margin-bottom:12px"><h3 style="margin:0">${title}</h3><div class="mut">${sub}</div><div id="${id}Body"></div></div></div></section>`;
-    document.body.appendChild(s); return s; };
-  const anchor=$("view-admin")||document.querySelector(".view:last-of-type");
-  [["visitas","🏆 Mis visitas","Tus salidas, logros, gustos y backup."],["plan","📅 Armar plan grupal","Presupuesto por persona, total y mensaje para el grupo."]].forEach(([id,t,s])=>{
-    const sec=mk(id,t,s); anchor.after(sec);
-  });
-  const side=document.querySelector(".filter-bar");
-  if(side&&!$("openOnlyBtn")){
-    const b=document.createElement("button"); b.id="openOnlyBtn"; b.className="chipbtn"; b.style.marginTop="8px"; b.textContent="🟢 Solo abiertos ahora: OFF";
-    b.onclick=()=>{ window.__openOnly=!window.__openOnly; b.textContent=`🟢 Solo abiertos ahora: ${window.__openOnly?"ON":"OFF"}`; b.classList.toggle("on",!!window.__openOnly); if(window.aplicarSelects)aplicarSelects(); };
-    side.after(b);
+  function badgeHTML(r,extra){
+    const st8=openState(r); let h="";
+    if(st8===true) h+=`<span class="openbadge ok">🟢 Abierto ahora</span>`;
+    else if(st8===false) h+=`<span class="openbadge no">🔴 Cerrado ahora</span>`;
+    if(me()){
+      const v=getVis().find(x=>x.id===r.id);
+      if(v) h+=`<span class="openbadge vis">✅ Ya fuiste${v.stars?` ★${v.stars}`:""}</span>`;
+    }
+    if(extra) h+=extra;
+    return h;
   }
-  const exp=document.querySelector("#view-explorar .card .row");
-  if(exp&&!$("ruletaF")){
-    const b=document.createElement("button"); b.id="ruletaF"; b.className="btn"; b.textContent="🎰 Ruleta con estos filtros";
-    b.onclick=ruletaFiltros; exp.appendChild(b);
-  }
-}
-
-function favBarrio(){
-  const R=window.RESTS||[], c={};
-  getVis().forEach(x=>{const r=R.find(r=>r.id===x.id); if(r)c[r.barrio]=(c[r.barrio]||0)+1});
-  const u=me(); (u?.favs||[]).forEach(id=>{const r=R.find(r=>r.id===id); if(r)c[r.barrio]=(c[r.barrio]||0)+1});
-  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||"Palermo";
-}
-
-function renderVisitas(){
-  const body=$("visitasBody"); if(!body)return;
-  const R=window.RESTS||[], v=getVis();
-  const rests=v.map(x=>({...R.find(r=>r.id===x.id),...x})).filter(x=>x.nombre);
-  const barrios=new Set(rests.map(r=>r.barrio)).size;
-  const gasto=rests.reduce((s,r)=>s+(+r.promedio||0),0);
-  const pr=rests.filter(r=>r.stars); const pm=pr.length?(pr.reduce((s,r)=>s+r.stars,0)/pr.length).toFixed(1):"–";
-  const p=getProf();
-  const tipos=[...new Set(R.flatMap(r=>r.tipos))].sort().slice(0,14);
-  body.innerHTML=`
-    <div class="vgrid">
-      <div class="vstat"><b>${v.length}</b><span>visitas</span></div>
-      <div class="vstat"><b>${barrios}</b><span>barrios</span></div>
-      <div class="vstat"><b>$${gasto.toLocaleString("es-AR")}</b><span>gasto aprox</span></div>
-      <div class="vstat"><b>★ ${pm}</b><span>tu promedio</span></div>
-    </div>
-    <h4>🏅 Logros</h4>
-    <div class="vgrid">${BADGES.map(b=>{const w=(()=>{try{return b.ok(v,R)}catch{return false}})();return `<div class="badge ${w?"won":""}"><span class="ic">${b.ic}</span><div><b>${b.n}</b><small>${b.d}${w?" · ¡logrado!":""}</small></div></div>`}).join("")}</div>
-    <h4>🎯 Mi perfil (el agente suma puntos a esto)</h4>
-    <div class="mut">Cocinas que amás:</div>
-    <div class="row" style="margin:6px 0">${tipos.map(t=>`<button class="chipbtn ${p.tipos.includes(t)?"on":""}" data-t="${escS(t)}">${escS(t)}</button>`).join("")}</div>
-    <div class="row" style="margin:6px 0">Precio habitual:
-      ${["$","$$","$$$"].map(x=>`<button class="chipbtn ${p.precio===x?"on":""}" data-p="${x}">${x}</button>`).join("")}
-      <button class="chipbtn" id="profClear">Limpiar</button>
-      <button class="btn primary" id="profSave">Guardar gustos</button>
-    </div>
-    <h4>🏅 Top en tu barrio: ${escS(favBarrio())}</h4>
-    <div class="row">${R.filter(r=>r.barrio===favBarrio()).sort((a,b)=>b.rating-a.rating).slice(0,3).map(r=>`<button class="chipbtn" data-id="${r.id}">★${r.rating} ${escS(r.nombre)}</button>`).join("")}</div>
-    <h4>📍 Tus visitas (${rests.length})</h4>
-    <div class="share-row"><button class="btn" id="expBtn">💾 Exportar mis datos</button><label class="btn" style="cursor:pointer">📥 Importar<input id="impBtn" type="file" accept=".json" hidden></label></div>
-    <div id="visList" style="margin-top:8px">${rests.length?rests.map(r=>`
-      <div class="plan-card"><b>${escS(r.nombre)}</b> <span class="mut">· ${escS(r.barrio)} · ★${r.rating}${r.stars?` · vos: ★${r.stars}`:""}</span>
-      ${r.note?`<div class="mut">📝 ${escS(r.note)}</div>`:""}
-      <div class="mut">${escS(r.date?new Date(r.date).toLocaleDateString("es-AR"):"")}</div>
-      <div class="share-row"><button class="btn" data-open="${r.id}">Ver</button><button class="btn" data-del="${r.id}">Quitar</button></div></div>`).join(""):`<div class="empty">Todavía no marcaste visitas. Tocá <b>✅ Ya fui</b> en cualquier tarjeta o dentro de su detalle.</div>`}</div>`;
-  body.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ b.classList.toggle("on"); });
-  body.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ body.querySelectorAll("[data-p]").forEach(x=>x.classList.remove("on")); b.classList.add("on"); });
-  $("profClear").onclick=()=>{ setProf({tipos:[],precio:"",extras:[]}); renderVisitas(); };
-  $("profSave").onclick=()=>{
-    const t=[...body.querySelectorAll("[data-t].on")].map(x=>x.dataset.t);
-    const pr2=body.querySelector("[data-p].on")?.dataset.p||"";
-    setProf({tipos:t,precio:pr2,extras:getProf().extras||[]}); T("🎯 Perfil guardado, el agente ya te conoce");
-  };
-  body.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>window.abrirDetalle(b.dataset.id));
-  body.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>window.abrirDetalle(b.dataset.open));
-  body.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ toggleVisited(b.dataset.del); renderVisitas(); });
-  $("expBtn").onclick=()=>{
-    const data={visitas:getVis(),perfil:getProf(),planes:getPlans(),fecha:new Date().toISOString()};
-    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})); a.download="saboria-mis-datos.json"; a.click();
-  };
-  $("impBtn").onchange=e=>{
-    const f=e.target.files[0]; if(!f)return;
-    const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result);
-      if(d.visitas)setVis(d.visitas); if(d.perfil)setProf(d.perfil); if(d.planes)setPlans(d.planes);
-      renderVisitas(); T("📥 Datos importados");
-    }catch{ T("❌ Archivo inválido"); } }; rd.readAsText(f);
-  };
-}
-
-function renderPlan(){
-  let body=$("planBody"); if(!body){buildViews();body=$("planBody");} if(!body)return;
-  const R=window.RESTS||[];
-  const tipos=[...new Set(R.flatMap(r=>r.tipos))].sort();
-  body.innerHTML=`
-    <div class="plan-form">
-      <label>📅 Fecha<input id="plFecha" type="date"></label>
-      <label>👥 Personas<input id="plPers" type="number" value="4" min="1" max="30"></label>
-      <label>💰 Presupuesto c/u<input id="plPres" type="number" value="12000" min="1000" step="500"></label>
-      <label>📍 Barrio<select id="plBarrio"><option value="">Cualquiera</option>${(window.BARRIOS_CABA||[]).map(b=>`<option>${escS(b)}</option>`).join("")}</select></label>
-      <label>🍽️ Cocina<select id="plTipo"><option value="">Cualquiera</option>${tipos.map(t=>`<option>${escS(t)}</option>`).join("")}</select></label>
-    </div>
-    <button class="btn primary" id="plGo">✨ Armar plan (3 opciones)</button>
-    <div id="plOut" style="margin-top:8px"></div>
-    <h4>📋 Tus planes (${getPlans().length})</h4>
-    <div id="plHist">${getPlans().map((p,i)=>`<div class="plan-card"><b>${escS(p.titulo)}</b><div class="mut">${escS(p.fecha||"")} · ${p.personas} pers · $${(+p.pres||0).toLocaleString("es-AR")} c/u</div><div class="share-row"><button class="btn" data-rp="${i}">Ver</button><a class="btn" target="_blank" href="${p.wa}">📲 WhatsApp</a><button class="btn" data-dp="${i}">Borrar</button></div></div>`).join("")||'<div class="mut">Sin planes todavía.</div>'}</div>`;
-  $("plGo").onclick=()=>{
-    const pers=Math.max(1,+$("plPers").value||1), pres=+$("plPres").value||0;
-    const b=$("plBarrio").value, t=$("plTipo").value, f=$("plFecha").value||"";
-    let list=R.filter(r=>(+r.promedio||0)<=pres*1.05);
-    if(b)list=list.filter(r=>r.barrio===b);
-    if(t)list=list.filter(r=>r.tipos.includes(t));
-    list.sort((a,b2)=>b2.rating-a.rating);
-    const top=list.slice(0,3);
-    if(!top.length){ $("plOut").innerHTML=`<div class="empty">Nadie entra con $${pres.toLocaleString("es-AR")} c/u${b?` en ${escS(b)}`:""}. Subí el presupuesto o ampliá el barrio.</div>`; return; }
-    const msg=`📅 *Plan SaborIA* ${f} · ${pers} personas · $${pres.toLocaleString("es-AR")} c/u\n\n`+top.map((r,i)=>`${["🥇","🥈","🥉"][i]} *${r.nombre}* (${r.barrio} · ★${r.rating})\n~$${r.promedio.toLocaleString("es-AR")} c/u → total ~$${(r.promedio*pers).toLocaleString("es-AR")}\nhttps://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+r.direccion)}`).join("\n\n")+`\n\nVoten 🎯`;
-    const wa=`https://wa.me/?text=${encodeURIComponent(msg)}`;
-    $("plOut").innerHTML=top.map((r,i)=>`<div class="plan-card"><b>${["🥇","🥈","🥉"][i]} ${escS(r.nombre)}</b> <span class="mut">· ${escS(r.barrio)} · ★${r.rating}</span><div>Total grupo: <b>$${(r.promedio*pers).toLocaleString("es-AR")}</b> ($${r.promedio.toLocaleString("es-AR")} c/u)</div><div class="share-row"><button class="btn primary" data-open="${r.id}">Ver ficha</button><a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+r.direccion)}">🗺️ Maps</a></div></div>`).join("")+`<div class="share-row"><a class="btn primary" target="_blank" href="${wa}">📲 Mandar plan por WhatsApp</a><button class="btn" id="plSave">💾 Guardar plan</button></div>`;
-    $("plOut").querySelectorAll("[data-open]").forEach(x=>x.onclick=()=>window.abrirDetalle(x.dataset.open));
-    $("plSave").onclick=()=>{ const p=getPlans(); p.unshift({titulo:`${t||"Salida"} · ${b||"CABA"} · ${pers} pers`,fecha:f,personas:pers,pres,wa,ids:top.map(r=>r.id)}); setPlans(p.slice(0,20)); T("💾 Plan guardado"); renderPlan(); };
-  };
-  body.querySelectorAll("[data-rp]").forEach(x=>x.onclick=()=>{ const p=getPlans()[+x.dataset.rp]; if(p&&p.ids&&p.ids[0])window.abrirDetalle(p.ids[0]); });
-  body.querySelectorAll("[data-dp]").forEach(x=>x.onclick=()=>{ const p=getPlans(); p.splice(+x.dataset.dp,1); setPlans(p); renderPlan(); });
-}
-
-function hookNav(){
-  document.querySelectorAll("nav button").forEach(b=>{
-    if(b.dataset.hooked)return; b.dataset.hooked="1";
-    b.addEventListener("click",()=>{
-      const v=b.dataset.view;
-      if(v==="visitas")renderVisitas();
-      if(v==="plan")renderPlan();
-    });
-  });
-}
-
-function ruletaFiltros(){
+  
   try{
-    const R=window.RESTS||[]; const q=($("qExp")?.value||"").trim();
-    const b=$("expBarrio")?.value||"", t=$("expTipo")?.value||"";
-    const nq=normS(q);
-    let list=R.filter(r=>(!b||r.barrio===b)&&(!t||r.tipos.includes(t))&&(!nq||normS(r.nombre+" "+r.barrio+" "+(r.direccion||"")+" "+r.tipos.join(" ")+" "+r.descripcion).includes(nq)));
-    if(!list.length){T("Sin locales con esos filtros para la ruleta");return;}
-    const g=list[Math.floor(Math.random()*list.length)];
-    T(`🎰 La ruleta eligió entre ${list.length}…`);
-    setTimeout(()=>window.abrirDetalle(g.id),450);
-  }catch{ T("No pude girar la ruleta"); }
-}
-window.ruletaFiltros=ruletaFiltros;
-
-function boot(){
-  buildViews(); hookNav();
-  const sec=$("planBody"); if(sec&&!sec.innerHTML)renderPlan();
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});
-else setTimeout(boot,300);
-setTimeout(()=>{try{buildViews();hookNav();}catch{}},1500);
-})();
-</script>
+    const _b3=window.buscarTop3;
+    if(typeof _b3==="function") window.buscarTop3=function(crit){
+      const res=_b3(crit);
+      try{
+        const p=getProf();
+        res.top3.forEach(x=>{
+          if(p.tipos&&p.tipos.length&&x.r.tipos.some(t=>p.tipos.some(pt=>normS(pt)===normS(t)))){ x.score+=10; if(x.reasons.length<4)x.reasons.push("Va con tus gustos 🎯"); }
+          if(p.precio&&x.r.precio===p.precio) x.score+=6;
+          if(p.extras&&p.extras.length&&p.extras.some(e=>(x.r.extras||[]).includes(e)||normS((x.r.extras||[]).join(" ")).includes(normS(e)))) x.score+=6;
+          const o=openState(x.r);
+          if(window.__openOnly){ if(o===true)x.score+=1000; else if(o===false)x.score-=1000; }
+          else{ if(o===true){x.score+=8; if(x.reasons.length<4)x.reasons.push("Abierto ahora 🟢");} }
+        });
+        res.top3.sort((a,b)=>b.score-a.score);
+      }catch{}
+      return res;
+    };
+  }catch{}
+  
+  try{
+    const _r3=window.renderTop3;
+    if(typeof _r3==="function") window.renderTop3=function(items,words){
+      _r3(items,words);
+      try{
+        document.querySelectorAll("#results .res-card").forEach(card=>{
+          if(card.querySelector(".openbadge"))return;
+          const btn=card.querySelector('[onclick*="toggleCompare"],[onclick*="toggleFav"]');
+          const m=btn&&btn.getAttribute("onclick").match(/'([^']+)'/);
+          const r=m&&(window.RESTS||[]).find(x=>x.id===m[1]); if(!r)return;
+          const b=document.createElement("div"); b.innerHTML=badgeHTML(r);
+          const body=card.querySelector(".res-body"); if(body)body.prepend(b);
+        });
+      }catch{}
+    };
+  }catch{}
+  
+  try{
+    const _c=window.cardGridHTML;
+    if(typeof _c==="function") window.cardGridHTML=function(r){
+      try{
+        const html=_c(r), b=badgeHTML(r);
+        if(!b)return html;
+        return html.replace('<div class="res-body">','<div class="res-body"><div>'+b+'</div>');
+      }catch{ return _c(r); }
+    };
+  }catch{}
+  
+  const BADGES=[
+    {id:"b1",ic:"🌱",n:"Primera salida",d:"Marcá tu primer Ya fui",ok:v=>v.length>=1},
+    {id:"b2",ic:"🥩",n:"Parrillero",d:"3 parrillas visitadas",ok:(v,R)=>v.filter(x=>{const r=R.find(r=>r.id===x.id);return r&&r.tipos.includes("Parrilla")}).length>=3},
+    {id:"b3",ic:"🍕",n:"Pizzero",d:"3 pizzerías visitadas",ok:(v,R)=>v.filter(x=>{const r=R.find(r=>r.id===x.id);return r&&r.tipos.includes("Pizzería")}).length>=3},
+    {id:"b4",ic:"🗺️",n:"Explorador",d:"5 barrios distintos",ok:(v,R)=>new Set(v.map(x=>{const r=R.find(r=>r.id===x.id);return r&&r.barrio}).filter(Boolean)).size>=5},
+    {id:"b5",ic:"⭐",n:"Crítico",d:"Puntuá 5 visitas",ok:v=>v.filter(x=>x.stars).length>=5},
+    {id:"b6",ic:"💰",n:"Inversor foodie",d:"$100.000 acumulados",ok:(v,R)=>v.reduce((s,x)=>{const r=R.find(r=>r.id===x.id);return s+(r?+r.promedio||0:0)},0)>=100000},
+  ];
+  
+  function toggleVisited(id){
+    if(!requireLoginForVisits()) return;
+    let v=[...getVis()]; const i=v.findIndex(x=>x.id===id);
+    if(i>=0){ v.splice(i,1); T("Visita quitada de tu cuenta"); }
+    else { v.unshift({id,stars:0,note:"",date:new Date().toISOString()}); T("✅ ¡Guardado en tu cuenta! Lo ves en 🏆 Visitas"); }
+    setVis(v);
+    try{ if($("view-visitas")?.classList.contains("active"))renderVisitas(); }catch{}
+    try{ if($("view-explorar")?.classList.contains("active") && window.renderExplorar)renderExplorar(); }catch{}
+  }
+  window.toggleVisited=toggleVisited;
+  
+  function visitMeta(id,stars,note){
+    if(!requireLoginForVisits()) return false;
+    let v=[...getVis()]; const i=v.findIndex(x=>x.id===id);
+    const obj={id,stars:+stars||0,note:note||"",date:(v[i]&&v[i].date)||new Date().toISOString()};
+    if(i>=0)v[i]=obj; else v.unshift(obj);
+    setVis(v);
+    return true;
+  }
+  
+  try{
+    const _ab=window.abrirDetalle;
+    if(typeof _ab==="function") window.abrirDetalle=function(id){
+      _ab(id);
+      try{
+        const box=$("detalleBox"); if(!box||$("visitRow"))return;
+        const R=(window.RESTS||[]).find(r=>r.id===id); if(!R)return;
+        const u=me();
+        const row=document.createElement("div"); row.id="visitRow"; row.className="visit-row";
+        if(!u){
+          row.innerHTML=`<span>🔒 <b>Iniciá sesión</b> para marcar que ya fuiste y guardar tu puntuación en tu cuenta.</span>
+            <button class="btn acc" id="vLoginBtn">Iniciar sesión</button>`;
+          const btns=box.querySelector(".btns"); (btns||box).appendChild(row);
+          $("vLoginBtn").onclick=()=>{ if(window.cerrarModales)cerrarModales(); if(window.abrirAuth)abrirAuth("login"); };
+          return;
+        }
+        const v=getVis().find(x=>x.id===id)||{stars:5,note:""};
+        row.innerHTML=`<b>${v.date?"✅ Ya fuiste":"📍 ¿Ya fuiste?"}</b>
+          <select id="vStars" style="max-width:90px">${[5,4,3,2,1].map(s=>`<option value="${s}" ${+v.stars===s?"selected":""}>${s} ★</option>`).join("")}</select>
+          <input id="vNote" placeholder="Nota privada: qué pediste…" value="${escS(v.note||"")}" style="flex:1;min-width:140px">
+          <button class="btn primary" id="vSave">Guardar</button>
+          <button class="btn" id="vTog">${v.date?"Quitar":"✅ Marcar Ya fui"}</button>`;
+        const btns=box.querySelector(".btns"); (btns||box).appendChild(row);
+        $("vSave").onclick=()=>{ if(visitMeta(id,$("vStars").value,$("vNote").value.trim())){ T("💾 Guardado en tu cuenta"); window.abrirDetalle(id); } };
+        $("vTog").onclick=()=>{ toggleVisited(id); window.abrirDetalle(id); };
+      }catch{}
+    };
+  }catch{}
+  
+  function showProView(v){
+    document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+    document.querySelectorAll(".view").forEach(s=>s.classList.remove("active"));
+    const sec=$("view-"+v); if(sec)sec.classList.add("active");
+    if(v==="explorar"&&window.renderExplorar)renderExplorar();
+    if(v==="favs"&&window.renderFavs)renderFavs();
+    if(v==="visitas")renderVisitas();
+    if(v==="plan")renderPlan();
+  }
+  window.showProView=showProView;
+  
+  function buildViews(){
+    if($("view-visitas"))return;
+    const nav=document.querySelector("nav");
+    if(nav){
+      [["visitas","🏆 Visitas"],["plan","📅 Plan"]].forEach(([v,t])=>{
+        if(nav.querySelector(`[data-view="${v}"]`))return;
+        const b=document.createElement("button"); b.dataset.view=v; b.textContent=t;
+        b.addEventListener("click",()=>showProView(v)); nav.appendChild(b);
+      });
+    }
+    const mk=(id,title,sub)=>{ const s=document.createElement("section"); s.className="view"; s.id="view-"+id;
+      s.innerHTML=`<div class="container-pad"><div class="card" style="margin-bottom:12px"><h3 style="margin:0">${title}</h3><div class="mut" id="${id}Sub">${sub}</div><div id="${id}Body"></div></div></div></section>`;
+      document.body.appendChild(s); return s; };
+    const anchor=$("view-admin")||document.querySelector(".view:last-of-type");
+    [["visitas","🏆 Mis visitas y logros","Tus salidas, logros y gustos guardados en tu cuenta."],["plan","📅 Armar plan grupal","Presupuesto por persona, total y mensaje para el grupo."]].forEach(([id,t,s])=>{
+      const sec=mk(id,t,s); anchor.after(sec);
+    });
+    const side=document.querySelector(".filter-bar");
+    if(side&&!$("openOnlyBtn")){
+      const b=document.createElement("button"); b.id="openOnlyBtn"; b.className="chipbtn"; b.style.marginTop="8px"; b.textContent="🟢 Solo abiertos ahora: OFF";
+      b.onclick=()=>{ window.__openOnly=!window.__openOnly; b.textContent=`🟢 Solo abiertos ahora: ${window.__openOnly?"ON":"OFF"}`; b.classList.toggle("on",!!window.__openOnly); if(window.aplicarSelects)aplicarSelects(); };
+      side.after(b);
+    }
+    const exp=document.querySelector("#view-explorar .card .row");
+    if(exp&&!$("ruletaF")){
+      const b=document.createElement("button"); b.id="ruletaF"; b.className="btn"; b.textContent="🎰 Ruleta con estos filtros";
+      b.onclick=ruletaFiltros; exp.appendChild(b);
+    }
+  }
+  
+  function favBarrio(){
+    const R=window.RESTS||[], c={};
+    getVis().forEach(x=>{const r=R.find(r=>r.id===x.id); if(r)c[r.barrio]=(c[r.barrio]||0)+1});
+    const u=me(); (u?.favs||[]).forEach(id=>{const r=R.find(r=>r.id===id); if(r)c[r.barrio]=(c[r.barrio]||0)+1});
+    return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||"Palermo";
+  }
+  
+  function renderVisitas(){
+    const body=$("visitasBody"), sub=$("visitasSub");
+    if(!body)return;
+    const u=me();
+  
+    // BLOQUEO SI NO INICIÓ SESIÓN
+    if(!u){
+      if(sub) sub.textContent="Iniciá sesión para desbloquear tu historial de visitas y logros.";
+      body.innerHTML=`
+        <div class="empty" style="margin-top:14px">
+          🔒 <b>Sección exclusiva para usuarios registrados</b><br><br>
+          Iniciá sesión o creá tu cuenta gratis para marcar los lugares que ya visitaste, puntuarlos y desbloquear logros.<br><br>
+          <div class="row" style="justify-content:center">
+            <button class="btn acc" onclick="abrirAuth('login')">Iniciar sesión</button>
+            <button class="btn" onclick="abrirAuth('reg')">Registrarse</button>
+          </div>
+        </div>`;
+      return;
+    }
+  
+    if(sub) sub.textContent=`Historial y logros de ${u.nombre} (${u.email})`;
+    const R=window.RESTS||[], v=getVis();
+    const rests=v.map(x=>({...R.find(r=>r.id===x.id),...x})).filter(x=>x.nombre);
+    const barrios=new Set(rests.map(r=>r.barrio)).size;
+    const gasto=rests.reduce((s,r)=>s+(+r.promedio||0),0);
+    const pr=rests.filter(r=>r.stars); const pm=pr.length?(pr.reduce((s,r)=>s+r.stars,0)/pr.length).toFixed(1):"–";
+    const p=getProf();
+    const tipos=[...new Set(R.flatMap(r=>r.tipos))].sort().slice(0,14);
+    body.innerHTML=`
+      <div class="vgrid">
+        <div class="vstat"><b>${v.length}</b><span>visitas</span></div>
+        <div class="vstat"><b>${barrios}</b><span>barrios</span></div>
+        <div class="vstat"><b>$${gasto.toLocaleString("es-AR")}</b><span>gasto aprox</span></div>
+        <div class="vstat"><b>★ ${pm}</b><span>tu promedio</span></div>
+      </div>
+      <h4>🏅 Logros</h4>
+      <div class="vgrid">${BADGES.map(b=>{const w=(()=>{try{return b.ok(v,R)}catch{return false}})();return `<div class="badge ${w?"won":""}"><span class="ic">${b.ic}</span><div><b>${b.n}</b><small>${b.d}${w?" · ¡logrado!":""}</small></div></div>`}).join("")}</div>
+      <h4>🎯 Mi perfil (el agente suma puntos a esto)</h4>
+      <div class="mut">Cocinas que amás:</div>
+      <div class="row" style="margin:6px 0">${tipos.map(t=>`<button class="chipbtn ${p.tipos.includes(t)?"on":""}" data-t="${escS(t)}">${escS(t)}</button>`).join("")}</div>
+      <div class="row" style="margin:6px 0">Precio habitual:
+        ${["$","$$","$$$"].map(x=>`<button class="chipbtn ${p.precio===x?"on":""}" data-p="${x}">${x}</button>`).join("")}
+        <button class="chipbtn" id="profClear">Limpiar</button>
+        <button class="btn primary" id="profSave">Guardar gustos</button>
+      </div>
+      <h4>🏅 Top en tu barrio: ${escS(favBarrio())}</h4>
+      <div class="row">${R.filter(r=>r.barrio===favBarrio()).sort((a,b)=>b.rating-a.rating).slice(0,3).map(r=>`<button class="chipbtn" data-id="${r.id}">★${r.rating} ${escS(r.nombre)}</button>`).join("")}</div>
+      <h4>📍 Tus visitas (${rests.length})</h4>
+      <div class="share-row"><button class="btn" id="expBtn">💾 Exportar mis datos</button><label class="btn" style="cursor:pointer">📥 Importar<input id="impBtn" type="file" accept=".json" hidden></label></div>
+      <div id="visList" style="margin-top:8px">${rests.length?rests.map(r=>`
+        <div class="plan-card"><b>${escS(r.nombre)}</b> <span class="mut">· ${escS(r.barrio)} · ★${r.rating}${r.stars?` · vos: ★${r.stars}`:""}</span>
+        ${r.note?`<div class="mut">📝 ${escS(r.note)}</div>`:""}
+        <div class="mut">${escS(r.date?new Date(r.date).toLocaleDateString("es-AR"):"")}</div>
+        <div class="share-row"><button class="btn" data-open="${r.id}">Ver</button><button class="btn" data-del="${r.id}">Quitar</button></div></div>`).join(""):`<div class="empty">Todavía no marcaste visitas. Tocá <b>✅ Ya fui</b> en cualquier tarjeta o dentro de su detalle.</div>`}</div>`;
+    body.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ b.classList.toggle("on"); });
+    body.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ body.querySelectorAll("[data-p]").forEach(x=>x.classList.remove("on")); b.classList.add("on"); });
+    $("profClear").onclick=()=>{ setProf({tipos:[],precio:"",extras:[]}); renderVisitas(); };
+    $("profSave").onclick=()=>{
+      const t=[...body.querySelectorAll("[data-t].on")].map(x=>x.dataset.t);
+      const pr2=body.querySelector("[data-p].on")?.dataset.p||"";
+      setProf({tipos:t,precio:pr2,extras:getProf().extras||[]}); T("🎯 Perfil guardado en tu cuenta");
+    };
+    body.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>window.abrirDetalle(b.dataset.id));
+    body.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>window.abrirDetalle(b.dataset.open));
+    body.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ toggleVisited(b.dataset.del); renderVisitas(); });
+    $("expBtn").onclick=()=>{
+      const data={visitas:getVis(),perfil:getProf(),planes:getPlans(),fecha:new Date().toISOString()};
+      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})); a.download="saboria-mis-datos.json"; a.click();
+    };
+    $("impBtn").onchange=e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result);
+        if(d.visitas)setVis(d.visitas); if(d.perfil)setProf(d.perfil); if(d.planes)setPlans(d.planes);
+        renderVisitas(); T("📥 Datos importados a tu cuenta");
+      }catch{ T("❌ Archivo inválido"); } }; rd.readAsText(f);
+    };
+  }
+  window.renderVisitas=renderVisitas;
+  
+  function renderPlan(){
+    let body=$("planBody"); if(!body){buildViews();body=$("planBody");} if(!body)return;
+    const R=window.RESTS||[];
+    const tipos=[...new Set(R.flatMap(r=>r.tipos))].sort();
+    body.innerHTML=`
+      <div class="plan-form">
+        <label>📅 Fecha<input id="plFecha" type="date"></label>
+        <label>👥 Personas<input id="plPers" type="number" value="4" min="1" max="30"></label>
+        <label>💰 Presupuesto c/u<input id="plPres" type="number" value="12000" min="1000" step="500"></label>
+        <label>📍 Barrio<select id="plBarrio"><option value="">Cualquiera</option>${(window.BARRIOS_CABA||[]).map(b=>`<option>${escS(b)}</option>`).join("")}</select></label>
+        <label>🍽️ Cocina<select id="plTipo"><option value="">Cualquiera</option>${tipos.map(t=>`<option>${escS(t)}</option>`).join("")}</select></label>
+      </div>
+      <button class="btn primary" id="plGo">✨ Armar plan (3 opciones)</button>
+      <div id="plOut" style="margin-top:8px"></div>
+      <h4>📋 Tus planes (${getPlans().length})</h4>
+      <div id="plHist">${getPlans().map((p,i)=>`<div class="plan-card"><b>${escS(p.titulo)}</b><div class="mut">${escS(p.fecha||"")} · ${p.personas} pers · $${(+p.pres||0).toLocaleString("es-AR")} c/u</div><div class="share-row"><button class="btn" data-rp="${i}">Ver</button><a class="btn" target="_blank" href="${p.wa}">📲 WhatsApp</a><button class="btn" data-dp="${i}">Borrar</button></div></div>`).join("")||'<div class="mut">Sin planes todavía.</div>'}</div>`;
+    $("plGo").onclick=()=>{
+      const pers=Math.max(1,+$("plPers").value||1), pres=+$("plPres").value||0;
+      const b=$("plBarrio").value, t=$("plTipo").value, f=$("plFecha").value||"";
+      let list=R.filter(r=>(+r.promedio||0)<=pres*1.05);
+      if(b)list=list.filter(r=>r.barrio===b);
+      if(t)list=list.filter(r=>r.tipos.includes(t));
+      list.sort((a,b2)=>b2.rating-a.rating);
+      const top=list.slice(0,3);
+      if(!top.length){ $("plOut").innerHTML=`<div class="empty">Nadie entra con $${pres.toLocaleString("es-AR")} c/u${b?` en ${escS(b)}`:""}. Subí el presupuesto o ampliá el barrio.</div>`; return; }
+      const msg=`📅 *Plan SaborIA* ${f} · ${pers} personas · $${pres.toLocaleString("es-AR")} c/u\n\n`+top.map((r,i)=>`${["🥇","🥈","🥉"][i]} *${r.nombre}* (${r.barrio} · ★${r.rating})\n~$${r.promedio.toLocaleString("es-AR")} c/u → total ~$${(r.promedio*pers).toLocaleString("es-AR")}\nhttps://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+r.direccion)}`).join("\n\n")+`\n\nVoten 🎯`;
+      const wa=`https://wa.me/?text=${encodeURIComponent(msg)}`;
+      $("plOut").innerHTML=top.map((r,i)=>`<div class="plan-card"><b>${["🥇","🥈","🥉"][i]} ${escS(r.nombre)}</b> <span class="mut">· ${escS(r.barrio)} · ★${r.rating}</span><div>Total grupo: <b>$${(r.promedio*pers).toLocaleString("es-AR")}</b> ($${r.promedio.toLocaleString("es-AR")} c/u)</div><div class="share-row"><button class="btn primary" data-open="${r.id}">Ver ficha</button><a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.nombre+" "+r.direccion)}">🗺️ Maps</a></div></div>`).join("")+`<div class="share-row"><a class="btn primary" target="_blank" href="${wa}">📲 Mandar plan por WhatsApp</a><button class="btn" id="plSave">💾 Guardar plan</button></div>`;
+      $("plOut").querySelectorAll("[data-open]").forEach(x=>x.onclick=()=>window.abrirDetalle(x.dataset.open));
+      $("plSave").onclick=()=>{ const p=getPlans(); p.unshift({titulo:`${t||"Salida"} · ${b||"CABA"} · ${pers} pers`,fecha:f,personas:pers,pres,wa,ids:top.map(r=>r.id)}); setPlans(p.slice(0,20)); T("💾 Plan guardado"); renderPlan(); };
+    };
+    body.querySelectorAll("[data-rp]").forEach(x=>x.onclick=()=>{ const p=getPlans()[+x.dataset.rp]; if(p&&p.ids&&p.ids[0])window.abrirDetalle(p.ids[0]); });
+    body.querySelectorAll("[data-dp]").forEach(x=>x.onclick=()=>{ const p=getPlans(); p.splice(+x.dataset.dp,1); setPlans(p); renderPlan(); });
+  }
+  
+  function hookNav(){
+    document.querySelectorAll("nav button").forEach(b=>{
+      if(b.dataset.hooked)return; b.dataset.hooked="1";
+      b.addEventListener("click",()=>{
+        const v=b.dataset.view;
+        if(v==="visitas")renderVisitas();
+        if(v==="plan")renderPlan();
+      });
+    });
+  }
+  
+  function ruletaFiltros(){
+    try{
+      const R=window.RESTS||[]; const q=($("qExp")?.value||"").trim();
+      const b=$("expBarrio")?.value||"", t=$("expTipo")?.value||"";
+      const nq=normS(q);
+      let list=R.filter(r=>(!b||r.barrio===b)&&(!t||r.tipos.includes(t))&&(!nq||normS(r.nombre+" "+r.barrio+" "+(r.direccion||"")+" "+r.tipos.join(" ")+" "+r.descripcion).includes(nq)));
+      if(!list.length){T("Sin locales con esos filtros para la ruleta");return;}
+      const g=list[Math.floor(Math.random()*list.length)];
+      T(`🎰 La ruleta eligió entre ${list.length}…`);
+      setTimeout(()=>window.abrirDetalle(g.id),450);
+    }catch{ T("No pude girar la ruleta"); }
+  }
+  window.ruletaFiltros=ruletaFiltros;
+  
+  function boot(){
+    buildViews(); hookNav();
+    const sec=$("planBody"); if(sec&&!sec.innerHTML)renderPlan();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});
+  else setTimeout(boot,300);
+  setTimeout(()=>{try{buildViews();hookNav();}catch{}},1500);
+  })();
+  </script>
 </body>
 </html>
