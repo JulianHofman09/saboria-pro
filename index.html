@@ -1773,15 +1773,16 @@ function agregarRest() {
 12. INICIALIZACIÓN Y NAVEGACIÓN
    ========================================================================== */
 function llenarSelects() {
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
   const bOpts = BARRIOS_CABA.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
-  document.getElementById("selBarrio").innerHTML = `<option value="">📍 Todos los barrios (48)</option>` + bOpts;
-  document.getElementById("expBarrio").innerHTML = `<option value="">Todos los 48 barrios</option>` + bOpts;
-  document.getElementById("aBarrio").innerHTML = bOpts;
+  set("selBarrio", `<option value="">📍 Todos los barrios (48)</option>` + bOpts);
+  set("expBarrio", `<option value="">Todos los 48 barrios</option>` + bOpts);
+  set("aBarrio", bOpts);
 
   const tipos = Array.from(new Set(RESTS.flatMap(r => r.tipos))).sort((a, b) => a.localeCompare(b, "es"));
   const tOpts = tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
-  document.getElementById("selTipo").innerHTML = `<option value="">🍽️ Todas las cocinas</option>` + tOpts;
-  document.getElementById("expTipo").innerHTML = `<option value="">Todas las cocinas</option>` + tOpts;
+  set("selTipo", `<option value="">🍽️ Todas las cocinas</option>` + tOpts);
+  set("expTipo", `<option value="">Todas las cocinas</option>` + tOpts);
 }
 
 function cerrarModales() {
