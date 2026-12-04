@@ -416,7 +416,6 @@
     <button data-view="chat" class="active">💬 Agente IA</button>
     <button data-view="explorar">🔎 Explorar (<span id="totalLocalesBadge">331</span>)</button>
     <button data-view="favs">❤️ Favoritos <span id="favCount"></span></button>
-    <button data-view="admin">⚙️ Agregar Local</button>
   </nav>
 
   <div class="user-box" id="userArea"></div>
@@ -528,34 +527,9 @@
   </div>
 </section>
 
-<!-- VISTA 4: AGREGAR LOCAL -->
+<!-- VISTA 4: AGREGAR LOCAL (desactivada: solo admin con ?admin=1) -->
 <section id="view-admin" class="view">
-  <div class="container-pad">
-    <div class="card" style="max-width:640px;margin:0 auto">
-      <h3 style="margin:0 0 4px">➕ Cargar nuevo restaurante en CABA</h3>
-      <div class="mut" style="margin-bottom:12px">Se suma al instante a la base de datos y al chat de la IA.</div>
-      <div style="display:grid;gap:10px">
-        <input id="aNombre" placeholder="Nombre del restaurante *">
-        <div class="row">
-          <select id="aBarrio" style="flex:1"></select>
-          <input id="aTipos" placeholder="Cocina (ej: Parrilla, Pizza, Café) *" style="flex:1">
-        </div>
-        <div class="row">
-          <select id="aPrecio" style="flex:1">
-            <option value="$">$ Económico</option>
-            <option value="$$" selected>$$ Medio</option>
-            <option value="$$$">$$$ Premium</option>
-          </select>
-          <input id="aProm" type="number" placeholder="Ticket promedio ($) ej: 10000" style="flex:1">
-        </div>
-        <input id="aDir" placeholder="Dirección exacta (ej: Av. Santa Fe 3200, CABA)">
-        <input id="aFoto" placeholder="URL de foto (opcional, si dejás vacío asigna una automáticamente)">
-        <input id="aDesc" placeholder="Descripción breve del lugar">
-        <textarea id="aRev" rows="3" placeholder="Reseña inicial del lugar"></textarea>
-        <button class="btn acc" onclick="agregarRest()">Guardar restaurante</button>
-      </div>
-    </div>
-  </div>
+  <div class="container-pad"><div class="card"><h3>🔒 Sección privada</h3><div class="mut">El alta de locales es solo para el administrador.</div></div></div>
 </section>
 
 <!-- BARRA FLOTANTE COMPARADOR CARA A CARA -->
@@ -681,6 +655,43 @@ const RAW_EXCEL = [{"id": "xl001", "nombre": "1893", "barrio": "Villa Crespo", "
 const STORAGE_RESTS = "saboria_rests_v5";
 const STORAGE_USERS = "saboria_users_v5";
 const STORAGE_SESSION = "saboria_session_v5";
+// --- Migración automática de cuentas viejas (v1..v6) para no perder logins ---
+(function migrarCuentasViejas(){
+  try{
+    const prefijos = ["saboria_users_v6","saboria_users_v5","saboria_users","saboria_user_v6","saboria_user"];
+    const sesKeys = ["saboria_session_v6","saboria_session_v5","saboria_session","saboria_token_v6","saboria_token"];
+    let users = {};
+    try{ users = JSON.parse(localStorage.getItem(STORAGE_USERS) || "{}"); }catch{ users = {}; }
+    // 1) mergear diccionarios de usuarios viejos {email:{...}}
+    prefijos.forEach(k=>{
+      try{
+        const v = JSON.parse(localStorage.getItem(k) || "null");
+        if(v && typeof v === "object" && !Array.isArray(v)){
+          Object.keys(v).forEach(em=>{
+            if(em.includes("@") && !users[em]) users[em] = v[em];
+          });
+        }
+      }catch{}
+    });
+    // 2) usuario suelto viejo {nombre,email,pass} -> diccionario
+    ["saboria_user_v6","saboria_user"].forEach(k=>{
+      try{
+        const v = JSON.parse(localStorage.getItem(k) || "null");
+        if(v && v.email && v.email.includes("@") && !users[v.email.toLowerCase()]){
+          users[v.email.toLowerCase()] = { nombre: v.nombre||v.email, email: v.email.toLowerCase(), pass: v.password||v.pass||"", favs: v.favs||[], chats: [] };
+        }
+      }catch{}
+    });
+    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    // 3) si no hay sesión actual pero hay una vieja, restaurarla
+    if(!localStorage.getItem(STORAGE_SESSION)){
+      for(const k of sesKeys){
+        const s = localStorage.getItem(k);
+        if(s && s.includes("@") && users[s.toLowerCase()]){ localStorage.setItem(STORAGE_SESSION, s.toLowerCase()); break; }
+      }
+    }
+  }catch(e){ console.warn("migración cuentas", e); }
+})();
 
 function getFoto(r) {
   if (r.fotoUrl && r.fotoUrl.startsWith("http")) return r.fotoUrl;
@@ -928,7 +939,8 @@ function hacerRegistro() {
     return;
   }
   const users = getUsers();
-  if (users[email]) { toast("⚠️ Ese correo ya está registrado. Iniciá sesión."); switchAuthTab("login"); return; }
+  const dup = Object.keys(users).find(k => k.trim().toLowerCase() === email);
+  if (dup) { toast("⚠️ Ese correo ya está registrado. Iniciá sesión."); switchAuthTab("login"); return; }
   users[email] = { nombre, email, pass, favs: [], chats: JSON.parse(JSON.stringify(guestChats)) };
   saveUsers(users);
   localStorage.setItem(STORAGE_SESSION, email);
@@ -942,10 +954,19 @@ function hacerRegistro() {
 }
 
 function hacerLogin() {
-  const email = document.getElementById("lEmail").value.trim().toLowerCase();
-  const pass = document.getElementById("lPass").value;
+  const rawEmail = document.getElementById("lEmail").value || "";
+  const email = rawEmail.trim().toLowerCase();
+  const pass = (document.getElementById("lPass").value || "");
   const users = getUsers();
-  if (!users[email] || users[email].pass !== pass) { toast("❌ Email o contraseña incorrectos"); return; }
+  // buscar sin importar mayúsculas/espacios
+  const key = Object.keys(users).find(k => k.trim().toLowerCase() === email);
+  const u = key ? users[key] : null;
+  const okPass = u && String(u.pass ?? u.password ?? "") === pass;
+  if (!u || !okPass) {
+    const pista = u ? "la contraseña no coincide" : "ese email no está registrado en este navegador";
+    toast("❌ No pudiste entrar: " + pista + ". Si te registraste en otro navegador/PC o en incógnito, la cuenta no existe acá.");
+    return;
+  }
   localStorage.setItem(STORAGE_SESSION, email);
   cerrarModales();
   renderUserArea();
@@ -1775,6 +1796,42 @@ function toast(msg) {
   window._t = setTimeout(() => el.style.display = "none", 3200);
 }
 
+// Puerta admin: ?admin=1 muestra "Agregar Local" solo para vos
+(function(){
+  try{
+    const q = new URLSearchParams(location.search);
+    if(q.get("admin") === "1"){
+      const nav = document.querySelector("nav");
+      if(nav && !document.querySelector('[data-view="admin"]')){
+        const b = document.createElement("button");
+        b.dataset.view = "admin"; b.textContent = "⚙️ Agregar Local";
+        nav.appendChild(b);
+        b.addEventListener("click", ()=>{
+          document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+          b.classList.add("active");
+          document.querySelectorAll(".view").forEach(s=>s.classList.remove("active"));
+          document.getElementById("view-admin").classList.add("active");
+        });
+        // restaurar formulario admin completo dentro del aviso
+        document.querySelector("#view-admin .card").innerHTML = `
+          <h3 style="margin:0">⚙️ Agregar local (modo admin)</h3>
+          <div class="mut">Solo visible con <b>?admin=1</b> en la URL.</div>
+          <div style="display:grid;gap:8px;margin-top:10px">
+            <input id="aNombre" placeholder="Nombre del restaurante *">
+            <div class="row"><select id="aBarrio" style="flex:1"></select>
+            <input id="aTipos" placeholder="Tipos (coma: Parrilla, Pizza)" style="flex:2"></div>
+            <div class="row"><select id="aPrecio"><option value="$">$ Económico</option><option value="$$" selected>$$ Medio</option><option value="$$$">$$$ Premium</option></select>
+            <input id="aProm" type="number" placeholder="Ticket prom."><input id="aDir" placeholder="Dirección"></div>
+            <input id="aFoto" placeholder="URL foto (opcional)">
+            <input id="aDesc" placeholder="Descripción corta">
+            <input id="aRev" placeholder="Reseña inicial">
+            <button class="btn acc" onclick="agregarRest()">Guardar restaurante</button>
+          </div>`;
+        if(window.llenarSelects) llenarSelects();
+      }
+    }
+  }catch(e){}
+})();
 document.querySelectorAll("nav button").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
